@@ -104,7 +104,7 @@ export function ReceiptScannerModal({
     setResult(null);
 
     try {
-      const idToken = await auth.currentUser?.getIdToken();
+      const idToken = await auth?.currentUser?.getIdToken();
       if (!idToken) {
         setError('Please sign in again before scanning a receipt.');
         return;

@@ -12,9 +12,19 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+
+function requireDb(): Firestore {
+  if (!db) {
+    throw new Error(
+      'Database is not configured. Set VITE_FIREBASE_* environment variables and redeploy.'
+    );
+  }
+  return db;
+}
 import {
   clampString,
   getTodayIsoDate,
@@ -48,11 +58,11 @@ export async function upsertUserProfileAndDirectory(params: {
   email: string;
   defaultCurrency?: CurrencyCode;
 }): Promise<UserProfile> {
-  const userRef = doc(db, 'users', params.uid);
+  const userRef = doc(requireDb(), 'users', params.uid);
   const cleanName = clampString(params.name || params.email.split('@')[0] || 'Member', MAX_NAME_LENGTH);
   const cleanEmail = params.email.trim().toLowerCase();
   const emailHash = await hashEmailForDirectory(cleanEmail);
-  const dirRef = doc(db, 'userDirectory', emailHash);
+  const dirRef = doc(requireDb(), 'userDirectory', emailHash);
 
   try {
     const existingSnap = await getDoc(userRef);
@@ -114,9 +124,9 @@ export async function updateUserProfile(
   if (!cleanName) {
     throw new Error('Display name cannot be empty.');
   }
-  const userRef = doc(db, 'users', uid);
+  const userRef = doc(requireDb(), 'users', uid);
   const emailHash = await hashEmailForDirectory(email);
-  const dirRef = doc(db, 'userDirectory', emailHash);
+  const dirRef = doc(requireDb(), 'userDirectory', emailHash);
 
   try {
     await updateDoc(userRef, {
@@ -150,7 +160,7 @@ export async function lookupRegisteredUserByEmail(
   const path = `userDirectory/${emailHash}`;
 
   try {
-    const snap = await getDoc(doc(db, 'userDirectory', emailHash));
+    const snap = await getDoc(doc(requireDb(), 'userDirectory', emailHash));
     if (!snap.exists()) return null;
     const data = snap.data() as { uid: string; name: string };
     return {
@@ -175,7 +185,7 @@ async function logActivity(params: {
   const activityId = generateId('act');
   const path = `activities/${activityId}`;
   try {
-    await setDoc(doc(db, 'activities', activityId), {
+    await setDoc(doc(requireDb(), 'activities', activityId), {
       id: activityId,
       groupId: params.groupId,
       memberIds: params.memberIds,
@@ -233,7 +243,7 @@ export async function createGroup(params: {
   }
 
   try {
-    await setDoc(doc(db, 'groups', groupId), {
+    await setDoc(doc(requireDb(), 'groups', groupId), {
       id: groupId,
       name: clampString(params.name, MAX_NAME_LENGTH),
       description: clampString(params.description, MAX_DESCRIPTION_LENGTH),
@@ -294,7 +304,7 @@ export async function addMemberToGroup(params: {
   };
 
   try {
-    await updateDoc(doc(db, 'groups', params.group.id), {
+    await updateDoc(doc(requireDb(), 'groups', params.group.id), {
       memberIds: nextMemberIds,
       members: nextMembers,
       updatedAt: serverTimestamp(),
@@ -304,21 +314,21 @@ export async function addMemberToGroup(params: {
     const [expSnap, stlSnap, actSnap] = await Promise.all([
       getDocs(
         query(
-          collection(db, 'expenses'),
+          collection(requireDb(), 'expenses'),
           where('groupId', '==', params.group.id),
           where('memberIds', 'array-contains', params.actor.uid)
         )
       ),
       getDocs(
         query(
-          collection(db, 'settlements'),
+          collection(requireDb(), 'settlements'),
           where('groupId', '==', params.group.id),
           where('memberIds', 'array-contains', params.actor.uid)
         )
       ),
       getDocs(
         query(
-          collection(db, 'activities'),
+          collection(requireDb(), 'activities'),
           where('groupId', '==', params.group.id),
           where('memberIds', 'array-contains', params.actor.uid)
         )
@@ -331,7 +341,7 @@ export async function addMemberToGroup(params: {
     actSnap.forEach((d) => allRefs.push({ ref: d.ref, hasUpdatedAt: false }));
 
     for (let i = 0; i < allRefs.length; i += 400) {
-      const batch = writeBatch(db);
+      const batch = writeBatch(requireDb());
       const chunk = allRefs.slice(i, i + 400);
       for (const item of chunk) {
         if (item.hasUpdatedAt) {
@@ -405,7 +415,7 @@ export async function createExpense(params: {
   }
 
   try {
-    await setDoc(doc(db, 'expenses', expenseId), payload);
+    await setDoc(doc(requireDb(), 'expenses', expenseId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -430,7 +440,7 @@ export async function deleteExpense(params: {
 }): Promise<void> {
   const path = `expenses/${params.expense.id}`;
   try {
-    await deleteDoc(doc(db, 'expenses', params.expense.id));
+    await deleteDoc(doc(requireDb(), 'expenses', params.expense.id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -461,7 +471,7 @@ export async function recordSettlement(params: {
   const dateStr = params.settledDate || getTodayIsoDate();
 
   try {
-    await setDoc(doc(db, 'settlements', settlementId), {
+    await setDoc(doc(requireDb(), 'settlements', settlementId), {
       id: settlementId,
       groupId: params.group.id,
       memberIds: params.group.memberIds,
@@ -506,7 +516,7 @@ export async function markSettlementAsPaid(params: {
 }): Promise<void> {
   const path = `settlements/${params.settlement.id}`;
   try {
-    await updateDoc(doc(db, 'settlements', params.settlement.id), {
+    await updateDoc(doc(requireDb(), 'settlements', params.settlement.id), {
       status: 'paid',
       settledDate: getTodayIsoDate(),
       note: clampString(params.note ?? params.settlement.note, MAX_NOTE_LENGTH),
@@ -534,7 +544,7 @@ export function subscribeUserGroups(
   onData: (groups: Group[]) => void,
   onError?: (err: unknown) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'groups'), where('memberIds', 'array-contains', uid));
+  const q = query(collection(requireDb(), 'groups'), where('memberIds', 'array-contains', uid));
   return onSnapshot(
     q,
     (snap) => {
@@ -558,7 +568,7 @@ export function subscribeUserExpenses(
   onData: (expenses: Expense[]) => void,
   onError?: (err: unknown) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'expenses'), where('memberIds', 'array-contains', uid));
+  const q = query(collection(requireDb(), 'expenses'), where('memberIds', 'array-contains', uid));
   return onSnapshot(
     q,
     (snap) => {
@@ -584,7 +594,7 @@ export function subscribeUserSettlements(
   onData: (settlements: Settlement[]) => void,
   onError?: (err: unknown) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'settlements'), where('memberIds', 'array-contains', uid));
+  const q = query(collection(requireDb(), 'settlements'), where('memberIds', 'array-contains', uid));
   return onSnapshot(
     q,
     (snap) => {
@@ -609,7 +619,7 @@ export function subscribeUserActivities(
   onError?: (err: unknown) => void
 ): Unsubscribe {
   const q = query(
-    collection(db, 'activities'),
+    collection(requireDb(), 'activities'),
     where('memberIds', 'array-contains', uid),
     orderBy('createdAt', 'desc')
   );
@@ -623,7 +633,7 @@ export function subscribeUserActivities(
       // Fallback if composite index is still building or missing
       if (error instanceof Error && error.message.includes('index')) {
         const fallbackQ = query(
-          collection(db, 'activities'),
+          collection(requireDb(), 'activities'),
           where('memberIds', 'array-contains', uid)
         );
         return onSnapshot(
@@ -654,7 +664,7 @@ export function subscribeExpenseById(
   onData: (expense: Expense | null) => void
 ): Unsubscribe {
   return onSnapshot(
-    doc(db, 'expenses', expenseId),
+    doc(requireDb(), 'expenses', expenseId),
     (snap) => {
       onData(snap.exists() ? (snap.data() as Expense) : null);
     },
