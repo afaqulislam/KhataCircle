@@ -19,9 +19,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 
 function requireDb(): Firestore {
   if (!db) {
-    throw new Error(
-      'Database is not configured. Set VITE_FIREBASE_* environment variables and redeploy.'
-    );
+    throw new Error('Unable to connect to the ledger service right now. Please try again shortly.');
   }
   return db;
 }

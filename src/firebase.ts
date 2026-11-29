@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 
 interface FirebaseAppletConfig {
   projectId: string;
@@ -64,17 +64,12 @@ if (isFirebaseConfigured) {
     dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId || '(default)');
     authInstance = getAuth(app);
     googleProviderInstance = new GoogleAuthProvider();
-  } catch (err) {
-    console.error('Failed to initialize Firebase client SDK:', err);
+  } catch {
     app = null;
     dbInstance = null;
     authInstance = null;
     googleProviderInstance = null;
   }
-} else {
-  console.warn(
-    'Firebase client configuration is missing. Public pages still render, while sign-in and ledger sync require VITE_FIREBASE_* environment variables.'
-  );
 }
 
 export const db = dbInstance;
@@ -116,22 +111,5 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error:', errInfo.operationType, errInfo.path, errInfo.error);
   throw new Error(JSON.stringify(errInfo));
 }
-
-let connectionTested = false;
-
-export async function testConnection(): Promise<void> {
-  if (connectionTested || !db) return;
-  connectionTested = true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-void testConnection();

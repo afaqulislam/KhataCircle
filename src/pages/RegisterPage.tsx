@@ -9,15 +9,8 @@ import { isValidEmail } from '../lib/validation';
 import { SUPPORTED_CURRENCIES, type CurrencyCode } from '../types';
 
 export function RegisterPage() {
-  const {
-    firebaseUser,
-    loading,
-    isConfigured,
-    registerWithEmail,
-    loginWithGoogle,
-    authError,
-    clearAuthError,
-  } = useAuth();
+  const { firebaseUser, loading, registerWithEmail, loginWithGoogle, authError, clearAuthError } =
+    useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -80,12 +73,7 @@ export function RegisterPage() {
     }
   };
 
-  const displayError =
-    localError ||
-    authError ||
-    (!isConfigured
-      ? 'Firebase is not configured yet. Add VITE_FIREBASE_* environment variables in Vercel Project Settings and redeploy.'
-      : null);
+  const displayError = localError || authError;
 
   return (
     <div className="min-h-screen bg-woday-dark flex flex-col justify-center px-4 py-16">

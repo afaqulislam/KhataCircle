@@ -20,18 +20,14 @@ export class ErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     let readable = error.message || 'An unexpected error occurred.';
     try {
-      const parsed = JSON.parse(readable) as {
-        error?: string;
-        operationType?: string;
-        path?: string;
-      };
+      const parsed = JSON.parse(readable) as { error?: string };
       if (parsed.error) {
-        readable = `${parsed.error} (${parsed.operationType || 'operation'} on ${
-          parsed.path || 'record'
-        })`;
+        readable = 'Unable to complete this action right now. Please try again or return to your dashboard.';
       }
     } catch {
-      // Keep raw message
+      if (readable.includes('Firebase:') || readable.includes('Firestore')) {
+        readable = 'Unable to complete this action right now. Please try again shortly.';
+      }
     }
     return { hasError: true, message: readable };
   }

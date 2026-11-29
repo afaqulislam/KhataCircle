@@ -64,8 +64,7 @@ export async function processReceiptScanRequest(
       return {
         status: 503,
         payload: {
-          error:
-            'Server authentication is not configured. Please set FIREBASE_PROJECT_ID in environment variables.',
+          error: 'Authentication service is temporarily unavailable. Please try again later.',
         },
       };
     }
@@ -132,7 +131,7 @@ export async function processReceiptScanRequest(
     return {
       status: 503,
       payload: {
-        error: 'Receipt AI is not configured. Please add GEMINI_API_KEY in Settings > Secrets.',
+        error: 'Receipt scanning is temporarily unavailable. Please enter the expense details manually.',
       },
     };
   }
@@ -329,7 +328,7 @@ export async function processReceiptScanRequest(
       return {
         status: 403,
         payload: {
-          error: 'Gemini API key was rejected. Please verify GEMINI_API_KEY in Settings > Secrets.',
+          error: 'Receipt scanning is temporarily unavailable. Please enter the expense details manually.',
         },
       };
     }

@@ -7,15 +7,8 @@ import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 
 export function LoginPage() {
-  const {
-    firebaseUser,
-    loading,
-    isConfigured,
-    loginWithEmail,
-    loginWithGoogle,
-    authError,
-    clearAuthError,
-  } = useAuth();
+  const { firebaseUser, loading, loginWithEmail, loginWithGoogle, authError, clearAuthError } =
+    useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = (location.state as { from?: string } | null)?.from || '/dashboard';
@@ -65,12 +58,7 @@ export function LoginPage() {
     }
   };
 
-  const displayError =
-    localError ||
-    authError ||
-    (!isConfigured
-      ? 'Firebase is not configured yet. Add VITE_FIREBASE_* environment variables in Vercel Project Settings and redeploy.'
-      : null);
+  const displayError = localError || authError;
 
   return (
     <div className="min-h-screen bg-woday-dark flex flex-col justify-center px-4 py-16">

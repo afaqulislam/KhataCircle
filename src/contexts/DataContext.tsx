@@ -61,10 +61,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const handleErr = (err: unknown) => {
-      setDataError(
-        err instanceof Error ? err.message : 'Unable to sync data from Firestore.'
-      );
+    const handleErr = () => {
+      setDataError('Unable to load your ledger right now. Please refresh or try again shortly.');
       setLoading(false);
     };
 

@@ -34,13 +34,13 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const FIREBASE_UNCONFIGURED_MSG =
-  'Firebase is not configured for this deployment yet. Add the VITE_FIREBASE_* environment variables in Vercel Project Settings and redeploy.';
+  'Sign-in is temporarily unavailable. Please try again shortly.';
 
 function formatFirebaseAuthError(error: unknown): string {
   if (!(error instanceof Error)) return 'Authentication failed. Please try again.';
   const msg = error.message;
   if (msg.includes('auth/operation-not-allowed')) {
-    return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication > Sign-in method). You can enable it there or use Google Sign-In below.';
+    return 'Email and password sign-in is currently unavailable. Please continue with Google Sign-In.';
   }
   if (
     msg.includes('auth/invalid-credential') ||
@@ -59,13 +59,16 @@ function formatFirebaseAuthError(error: unknown): string {
     return 'Please enter a valid email address.';
   }
   if (msg.includes('auth/unauthorized-domain')) {
-    return 'This domain is not authorized for Google Sign-In. Add your Vercel domain under Firebase Console > Authentication > Settings > Authorized domains.';
+    return 'Google Sign-In is unavailable on this domain right now. Please sign in with email or try again shortly.';
   }
   if (msg.includes('auth/popup-closed-by-user')) {
     return 'Sign-in popup was closed before completion.';
   }
   if (msg.includes('auth/popup-blocked')) {
     return 'Sign-in popup was blocked by your browser. Please allow popups for this site.';
+  }
+  if (msg.includes('Firebase:') || msg.includes('auth/')) {
+    return 'Authentication failed. Please check your details and try again.';
   }
   return msg;
 }
