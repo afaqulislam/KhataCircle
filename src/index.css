@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Inter Display", sans-serif;
+  --font-sans: sans-serif;
+
+  --color-woday-light: #f5f5f5;
+  --color-woday-dark: #000000;
+  --color-woday-surface: #ffffff;
+  --color-woday-ink: #000000;
+  --color-woday-on-dark: #ffffff;
+  --color-woday-muted-dark: #666666;
+  --color-woday-muted-light: #757575;
+  --color-woday-btn-hover: #333333;
+  --color-woday-btn-active: #1a1a1a;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+    background-color: var(--color-woday-light);
+    color: var(--color-woday-ink);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.woday-card {
+  background-color: var(--color-woday-surface);
+  border-radius: 20px;
+}
+
+.woday-dark-block {
+  background-color: var(--color-woday-dark);
+  color: var(--color-woday-on-dark);
+  border-radius: 30px;
+}
+
+.woday-input {
+  width: 100%;
+  background-color: var(--color-woday-surface);
+  border: 1px solid var(--color-woday-muted-light);
+  border-radius: 10px;
+  color: var(--color-woday-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  transition: border-color 0.2s ease-in-out, outline-color 0.2s ease-in-out;
+}
+
+.woday-input::placeholder {
+  color: var(--color-woday-muted-dark);
+}
+
+.woday-input:focus-visible {
+  outline: 2px solid var(--color-woday-ink);
+  outline-offset: 2px;
+  border-color: var(--color-woday-ink);
+}
+
+.woday-input:disabled {
+  background-color: var(--color-woday-light);
+  color: var(--color-woday-muted-dark);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,379 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCurrency(c) {
+      return c is string && c in ['PKR', 'USD', 'EUR', 'GBP', 'AED', 'SAR'];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidMemberIds(arr) {
+      return arr is list && arr.size() >= 1 && arr.size() <= 50 && arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 128;
+    }
+
+    function groupExists(groupId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId));
+    }
+
+    function getGroup(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
+    function isGroupMemberById(groupId) {
+      return isSignedIn() && groupExists(groupId) && request.auth.uid in getGroup(groupId).memberIds;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'defaultCurrency', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'defaultCurrency', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidCurrency(data.defaultCurrency)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectoryEntry(data) {
+      return data.keys().hasAll(['uid', 'name', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGroup(data) {
+      return data.keys().hasAll(['id', 'name', 'description', 'currency', 'createdBy', 'memberIds', 'members', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'description', 'currency', 'createdBy', 'memberIds', 'members', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.description is string && data.description.size() <= 500
+        && isValidCurrency(data.currency)
+        && isValidId(data.createdBy)
+        && isValidMemberIds(data.memberIds)
+        && data.createdBy in data.memberIds
+        && data.members is map
+        && data.members.keys().size() >= 1 && data.members.keys().size() <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['id', 'groupId', 'memberIds', 'title', 'description', 'category', 'currency', 'amountMinor', 'paidBy', 'splitMethod', 'participantIds', 'splits', 'expenseDate', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'groupId', 'memberIds', 'title', 'description', 'category', 'currency', 'amountMinor', 'paidBy', 'splitMethod', 'participantIds', 'splits', 'expenseDate', 'receiptMeta', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.groupId)
+        && isValidMemberIds(data.memberIds)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() <= 500
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isValidCurrency(data.currency)
+        && data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000000
+        && isValidId(data.paidBy)
+        && data.splitMethod is string && data.splitMethod in ['equal', 'custom']
+        && isValidMemberIds(data.participantIds)
+        && data.splits is map
+        && data.splits.keys().size() >= 1 && data.splits.keys().size() <= 50
+        && isValidDateStr(data.expenseDate)
+        && (!('receiptMeta' in data) || (data.receiptMeta is map && data.receiptMeta.keys().size() <= 10))
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettlement(data) {
+      return data.keys().hasAll(['id', 'groupId', 'memberIds', 'fromUserId', 'toUserId', 'amountMinor', 'currency', 'status', 'note', 'settledDate', 'recordedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'groupId', 'memberIds', 'fromUserId', 'toUserId', 'amountMinor', 'currency', 'status', 'note', 'settledDate', 'recordedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.groupId)
+        && isValidMemberIds(data.memberIds)
+        && isValidId(data.fromUserId)
+        && isValidId(data.toUserId)
+        && data.fromUserId != data.toUserId
+        && data.amountMinor is int && data.amountMinor > 0 && data.amountMinor <= 100000000000
+        && isValidCurrency(data.currency)
+        && data.status is string && data.status in ['pending', 'paid']
+        && data.note is string && data.note.size() <= 300
+        && isValidDateStr(data.settledDate)
+        && isValidId(data.recordedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'groupId', 'memberIds', 'actorId', 'actorName', 'type', 'summary', 'relatedId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'groupId', 'memberIds', 'actorId', 'actorName', 'type', 'summary', 'relatedId', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.groupId)
+        && isValidMemberIds(data.memberIds)
+        && isValidId(data.actorId)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.type is string && data.type in [
+          'group_created',
+          'member_added',
+          'expense_created',
+          'expense_updated',
+          'expense_deleted',
+          'settlement_recorded',
+          'settlement_marked_paid'
+        ]
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && isValidId(data.relatedId)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'defaultCurrency', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Hash-Keyed Member Directory (No list, no email PII stored inside doc)
+    match /userDirectory/{emailHash} {
+      allow get: if isSignedIn() && isValidId(emailHash) && emailHash.size() == 64;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(emailHash)
+        && emailHash.size() == 64
+        && isValidDirectoryEntry(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(emailHash)
+        && emailHash.size() == 64
+        && isValidDirectoryEntry(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 3. Groups
+    match /groups/{groupId} {
+      allow get: if isSignedIn()
+        && isValidId(groupId)
+        && request.auth.uid in existing().memberIds;
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds;
+      allow create: if isSignedIn()
+        && isValidId(groupId)
+        && isValidGroup(incoming())
+        && incoming().id == groupId
+        && incoming().createdBy == request.auth.uid
+        && request.auth.uid in incoming().memberIds
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(groupId)
+        && isValidGroup(incoming())
+        && request.auth.uid in existing().memberIds
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Group Creator can update group details and members
+          (
+            existing().createdBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'currency', 'memberIds', 'members', 'updatedAt'])
+          )
+          ||
+          // Tier 2: Existing Group Member can add new members without removing existing members
+          (
+            incoming().memberIds.hasAll(existing().memberIds)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'members', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(groupId)
+        && existing().createdBy == request.auth.uid;
+    }
+
+    // 4. Expenses
+    match /expenses/{expenseId} {
+      allow get: if isSignedIn()
+        && isValidId(expenseId)
+        && isGroupMemberById(existing().groupId);
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds;
+      allow create: if isSignedIn()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().id == expenseId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isGroupMemberById(incoming().groupId)
+        && incoming().paidBy in getGroup(incoming().groupId).memberIds
+        && incoming().memberIds == getGroup(incoming().groupId).memberIds;
+      allow update: if isSignedIn()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && isGroupMemberById(existing().groupId)
+        && incoming().id == existing().id
+        && incoming().groupId == existing().groupId
+        && incoming().currency == existing().currency
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Expense creator or payer edits expense details
+          (
+            (existing().createdBy == request.auth.uid || existing().paidBy == request.auth.uid)
+            && incoming().paidBy in getGroup(existing().groupId).memberIds
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'amountMinor', 'paidBy',
+              'splitMethod', 'participantIds', 'splits', 'expenseDate', 'receiptMeta', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Sync memberIds when a new member is added to parent group
+          (
+            incoming().memberIds == getGroup(existing().groupId).memberIds
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(expenseId)
+        && isGroupMemberById(existing().groupId)
+        && (existing().createdBy == request.auth.uid || getGroup(existing().groupId).createdBy == request.auth.uid);
+    }
+
+    // 5. Settlements
+    match /settlements/{settlementId} {
+      allow get: if isSignedIn()
+        && isValidId(settlementId)
+        && isGroupMemberById(existing().groupId);
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds;
+      allow create: if isSignedIn()
+        && isValidId(settlementId)
+        && isValidSettlement(incoming())
+        && incoming().id == settlementId
+        && incoming().recordedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isGroupMemberById(incoming().groupId)
+        && incoming().fromUserId in getGroup(incoming().groupId).memberIds
+        && incoming().toUserId in getGroup(incoming().groupId).memberIds
+        && incoming().memberIds == getGroup(incoming().groupId).memberIds;
+      allow update: if isSignedIn()
+        && isValidId(settlementId)
+        && isValidSettlement(incoming())
+        && isGroupMemberById(existing().groupId)
+        && incoming().id == existing().id
+        && incoming().groupId == existing().groupId
+        && incoming().fromUserId == existing().fromUserId
+        && incoming().toUserId == existing().toUserId
+        && incoming().amountMinor == existing().amountMinor
+        && incoming().currency == existing().currency
+        && incoming().recordedBy == existing().recordedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Mark pending settlement as paid (terminal state lock: cannot revert from paid)
+          (
+            existing().status == 'pending'
+            && incoming().status == 'paid'
+            && (
+              existing().fromUserId == request.auth.uid
+              || existing().toUserId == request.auth.uid
+              || existing().recordedBy == request.auth.uid
+              || getGroup(existing().groupId).createdBy == request.auth.uid
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'settledDate', 'note', 'updatedAt'])
+          )
+          ||
+          // Action 2: Sync memberIds when a new member is added to parent group
+          (
+            incoming().memberIds == getGroup(existing().groupId).memberIds
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(settlementId)
+        && isGroupMemberById(existing().groupId)
+        && existing().status == 'pending'
+        && (existing().recordedBy == request.auth.uid || getGroup(existing().groupId).createdBy == request.auth.uid);
+    }
+
+    // 6. Activities (Immutable Audit Log except memberIds sync)
+    match /activities/{activityId} {
+      allow get: if isSignedIn()
+        && isValidId(activityId)
+        && isGroupMemberById(existing().groupId);
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds;
+      allow create: if isSignedIn()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().id == activityId
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isGroupMemberById(incoming().groupId)
+        && incoming().memberIds == getGroup(incoming().groupId).memberIds;
+      allow update: if isSignedIn()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && isGroupMemberById(existing().groupId)
+        && incoming().id == existing().id
+        && incoming().groupId == existing().groupId
+        && incoming().actorId == existing().actorId
+        && incoming().actorName == existing().actorName
+        && incoming().type == existing().type
+        && incoming().summary == existing().summary
+        && incoming().relatedId == existing().relatedId
+        && incoming().createdAt == existing().createdAt
+        && incoming().memberIds == getGroup(existing().groupId).memberIds
+        && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds']);
+      allow delete: if false;
+    }
+  }
+}

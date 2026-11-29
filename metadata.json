@@ -1,0 +1,8 @@
+{
+  "name": "KhataCircle",
+  "description": "Split shared bills, track exact balances in minor currency units, scan receipts with AI, and settle group debts cleanly with KhataCircle.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
