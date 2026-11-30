@@ -119,9 +119,21 @@ export function ReceiptScannerModal({
         body: JSON.stringify({ imageBase64: base64Data, mimeType }),
       });
 
-      const data = (await resp.json()) as ScannedReceiptResult & { error?: string };
-      if (!resp.ok) {
-        setError(data.error || 'Unable to analyze receipt. Please try again.');
+      const rawText = await resp.text();
+      let data: (ScannedReceiptResult & { error?: string }) | null = null;
+      try {
+        data = JSON.parse(rawText) as ScannedReceiptResult & { error?: string };
+      } catch {
+        data = null;
+      }
+
+      if (!resp.ok || !data) {
+        setError(
+          data?.error ||
+            (resp.status === 503 || resp.status === 504
+              ? 'The receipt scanner is busy right now. Please wait a moment and try again.'
+              : 'Unable to analyze receipt. Please try again.')
+        );
         return;
       }
 

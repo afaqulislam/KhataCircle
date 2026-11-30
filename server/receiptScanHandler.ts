@@ -1,8 +1,48 @@
-import { GoogleGenAI, Type, type GenerateContentResponse } from '@google/genai';
+import {
+  GoogleGenAI,
+  ThinkingLevel,
+  Type,
+  type GenerateContentResponse,
+} from '@google/genai';
 import {
   checkReceiptScanRateLimit,
   verifyFirebaseIdToken,
 } from './firebaseTokenVerifier.ts';
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getErrorStatus(error: unknown): number | undefined {
+  if (typeof error === 'object' && error !== null) {
+    if ('status' in error && typeof (error as { status?: unknown }).status === 'number') {
+      return (error as { status: number }).status;
+    }
+    if ('code' in error && typeof (error as { code?: unknown }).code === 'number') {
+      return (error as { code: number }).code;
+    }
+  }
+  return undefined;
+}
+
+function isTransientGeminiError(error: unknown): boolean {
+  const status = getErrorStatus(error);
+  if (status === 500 || status === 502 || status === 503 || status === 504) {
+    return true;
+  }
+  const message = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase();
+  return (
+    message.includes('503') ||
+    message.includes('unavailable') ||
+    message.includes('high demand') ||
+    message.includes('overloaded') ||
+    message.includes('temporarily') ||
+    message.includes('internal') ||
+    message.includes('econnreset') ||
+    message.includes('etimedout') ||
+    message.includes('fetch failed')
+  );
+}
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -147,70 +187,101 @@ export async function processReceiptScanRequest(
       'For suggestedCategory, pick one of: Groceries, Dining, Utilities, Rent, Transport, Supplies, Entertainment, Healthcare, Other.',
     ].join(' ');
 
-    const response: GenerateContentResponse = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: {
-        parts: [
-          {
-            inlineData: {
-              mimeType,
-              data: cleanBase64,
-            },
+    const baseConfig = {
+      systemInstruction:
+        'You are a high-precision financial receipt extraction assistant. Never fabricate amounts, dates, or merchant names. Return strict JSON matching the schema.',
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          isReadableReceipt: {
+            type: Type.BOOLEAN,
+            description: 'Whether the image is a legible receipt or invoice.',
           },
-          { text: prompt },
-        ],
-      },
-      config: {
-        systemInstruction:
-          'You are a high-precision financial receipt extraction assistant. Never fabricate amounts, dates, or merchant names. Return strict JSON matching the schema.',
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            isReadableReceipt: {
-              type: Type.BOOLEAN,
-              description: 'Whether the image is a legible receipt or invoice.',
-            },
-            unreadableReason: {
-              type: Type.STRING,
-              description: 'Reason if the receipt cannot be read.',
-            },
-            merchantName: {
-              type: Type.STRING,
-              description: 'Merchant or store name printed on the receipt.',
-            },
-            receiptDate: {
-              type: Type.STRING,
-              description: 'Date on the receipt in YYYY-MM-DD format, or empty string.',
-            },
-            totalAmount: {
-              type: Type.NUMBER,
-              description: 'Final total amount paid on the receipt, or 0 if illegible.',
-            },
-            currency: {
-              type: Type.STRING,
-              description: 'ISO currency code if visible, else empty string.',
-            },
-            suggestedCategory: {
-              type: Type.STRING,
-              description: 'Best matching expense category.',
-            },
+          unreadableReason: {
+            type: Type.STRING,
+            description: 'Reason if the receipt cannot be read.',
+          },
+          merchantName: {
+            type: Type.STRING,
+            description: 'Merchant or store name printed on the receipt.',
+          },
+          receiptDate: {
+            type: Type.STRING,
+            description: 'Date on the receipt in YYYY-MM-DD format, or empty string.',
+          },
+          totalAmount: {
+            type: Type.NUMBER,
+            description: 'Final total amount paid on the receipt, or 0 if illegible.',
+          },
+          currency: {
+            type: Type.STRING,
+            description: 'ISO currency code if visible, else empty string.',
+          },
+          suggestedCategory: {
+            type: Type.STRING,
+            description: 'Best matching expense category.',
+          },
+          items: {
+            type: Type.ARRAY,
+            description: 'Individual line items visible on the receipt.',
             items: {
-              type: Type.ARRAY,
-              description: 'Individual line items visible on the receipt.',
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  name: { type: Type.STRING },
-                  quantity: { type: Type.NUMBER },
-                  price: { type: Type.NUMBER },
-                },
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                quantity: { type: Type.NUMBER },
+                price: { type: Type.NUMBER },
               },
             },
           },
         },
       },
-    });
+    };
+
+    const contents = {
+      parts: [
+        {
+          inlineData: {
+            mimeType,
+            data: cleanBase64,
+          },
+        },
+        { text: prompt },
+      ],
+    };
+
+    const attempts: Array<{ model: string; useLowThinking: boolean; delayMs: number }> = [
+      { model: 'gemini-4-hydrogen', useLowThinking: true, delayMs: 0 },
+      { model: 'gemini-3.1-flash-lite', useLowThinking: false, delayMs: 250 },
+    ];
+
+    let response: GenerateContentResponse | null = null;
+    let lastError: unknown = null;
+
+    for (const attempt of attempts) {
+      if (attempt.delayMs > 0) {
+        await sleep(attempt.delayMs);
+      }
+      try {
+        response = await ai.models.generateContent({
+          model: attempt.model,
+          contents,
+          config: attempt.useLowThinking
+            ? { ...baseConfig, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : baseConfig,
+        });
+        break;
+      } catch (err) {
+        lastError = err;
+        if (!isTransientGeminiError(err)) {
+          throw err;
+        }
+      }
+    }
+
+    if (!response) {
+      throw lastError ?? new Error('UNAVAILABLE');
+    }
 
     const rawText = (response.text ?? '').trim();
     if (!rawText) {
@@ -337,6 +408,15 @@ export async function processReceiptScanRequest(
         status: 429,
         payload: {
           error: 'AI quota temporarily exceeded. Please try again later or enter the expense manually.',
+        },
+      };
+    }
+    if (isTransientGeminiError(error)) {
+      return {
+        status: 503,
+        payload: {
+          error:
+            'The receipt scanner is experiencing temporary high demand. Please wait a moment and try again, or enter the expense manually.',
         },
       };
     }
