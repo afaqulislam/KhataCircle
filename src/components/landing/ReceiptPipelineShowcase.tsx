@@ -96,7 +96,6 @@ export function ReceiptPipelineShowcase() {
     const baseShare = Math.floor(activeReceipt.totalMinor / ids.length);
     const remainder = activeReceipt.totalMinor % ids.length;
     const sumMinor = Object.values(splits).reduce((acc, v) => acc + v, 0);
-
     return { splits, baseShare, remainder, sumMinor };
   }, [activeReceipt.totalMinor, selectedMembers]);
 

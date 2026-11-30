@@ -27,6 +27,13 @@ function extractRawMessage(error: unknown): string {
   return '';
 }
 
+function extractErrorCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    return String((error as { code?: unknown }).code || '').toLowerCase();
+  }
+  return '';
+}
+
 function unwrapJsonErrorMessage(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed.startsWith('{')) return raw;
@@ -48,18 +55,14 @@ export function isOfflineOrUnavailableError(error: unknown): boolean {
   const raw = extractRawMessage(error);
   const unwrapped = unwrapJsonErrorMessage(raw) || raw;
   const lower = unwrapped.toLowerCase();
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error
-      ? String((error as { code?: unknown }).code || '').toLowerCase()
-      : '';
+  const code = extractErrorCode(error);
 
   return (
     code === 'unavailable' ||
-    code === 'failed-precondition' ||
     lower.includes('client is offline') ||
     lower.includes('failed to get document because the client is offline') ||
     lower.includes('network-request-failed') ||
-    lower.includes('backend didn\'t respond') ||
+    lower.includes("backend didn't respond") ||
     lower.includes('could not reach cloud firestore') ||
     lower.includes('unavailable')
   );
@@ -75,10 +78,25 @@ export function formatUserFacingError(
   const unwrapped = unwrapJsonErrorMessage(raw).trim();
   const candidate = unwrapped || raw;
   const lower = candidate.toLowerCase();
+  const code = extractErrorCode(error);
+
+  // Missing database or disabled backend service
+  if (
+    lower.includes('does not exist for project') ||
+    /database .* does not exist/.test(lower) ||
+    lower.includes('firestore api has not been used') ||
+    lower.includes('cloud firestore api has not been used')
+  ) {
+    return 'The group database is not ready yet. Please try again shortly.';
+  }
 
   // Offline / transient connection issues
   if (isOfflineOrUnavailableError(error) || isOfflineOrUnavailableError(candidate)) {
     return 'Unable to reach the ledger service right now. Check your internet connection and try again.';
+  }
+
+  if (code === 'failed-precondition' || lower.includes('failed-precondition')) {
+    return 'The ledger service could not process this request right now. Please try again.';
   }
 
   // Firebase Auth errors

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { formatUserFacingError } from '../lib/errors';
 import {
   subscribeUserActivities,
   subscribeUserExpenses,
@@ -62,11 +63,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleErr = (err: unknown) => {
-      const msg =
-        err instanceof Error && err.message.toLowerCase().includes('offline')
-          ? 'Unable to reach the ledger service right now. Check your internet connection and refresh.'
-          : 'Unable to load your ledger right now. Please refresh or try again shortly.';
-      setDataError(msg);
+      setDataError(
+        formatUserFacingError(
+          err,
+          'Unable to load your ledger right now. Please refresh or try again shortly.'
+        )
+      );
       setLoading(false);
     };
 
