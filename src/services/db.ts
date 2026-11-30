@@ -556,7 +556,6 @@ export function subscribeUserGroups(
     },
     (error) => {
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.LIST, 'groups');
     }
   );
 }
@@ -582,7 +581,6 @@ export function subscribeUserExpenses(
     },
     (error) => {
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.LIST, 'expenses');
     }
   );
 }
@@ -606,7 +604,6 @@ export function subscribeUserSettlements(
     },
     (error) => {
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.LIST, 'settlements');
     }
   );
 }
@@ -647,19 +644,18 @@ export function subscribeUserActivities(
           },
           (err2) => {
             if (onError) onError(err2);
-            handleFirestoreError(err2, OperationType.LIST, 'activities');
           }
         );
       }
       if (onError) onError(error);
-      handleFirestoreError(error, OperationType.LIST, 'activities');
     }
   );
 }
 
 export function subscribeExpenseById(
   expenseId: string,
-  onData: (expense: Expense | null) => void
+  onData: (expense: Expense | null) => void,
+  onError?: (err: unknown) => void
 ): Unsubscribe {
   return onSnapshot(
     doc(requireDb(), 'expenses', expenseId),
@@ -667,7 +663,7 @@ export function subscribeExpenseById(
       onData(snap.exists() ? (snap.data() as Expense) : null);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, `expenses/${expenseId}`);
+      if (onError) onError(error);
     }
   );
 }

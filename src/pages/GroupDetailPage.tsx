@@ -20,6 +20,7 @@ import {
   simplifyGroupDebts,
   verifyZeroSumInvariant,
 } from '../lib/finance';
+import { formatUserFacingError } from '../lib/errors';
 import { isValidEmail } from '../lib/validation';
 import { addMemberToGroup, recordSettlement } from '../services/db';
 
@@ -80,7 +81,7 @@ export function GroupDetailPage() {
       showToast(`Added ${added.name} to ${group.name}.`, 'success');
       setInviteEmail('');
     } catch (err) {
-      setInviteError(err instanceof Error ? err.message : 'Unable to add member.');
+      setInviteError(formatUserFacingError(err, 'Unable to add member right now.'));
     } finally {
       setInviting(false);
     }
@@ -112,7 +113,7 @@ export function GroupDetailPage() {
       );
       setConfirmSettlement(null);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to record settlement.', 'error');
+      showToast(formatUserFacingError(err, 'Unable to record settlement right now.'), 'error');
     } finally {
       setRecordingSettlement(false);
     }

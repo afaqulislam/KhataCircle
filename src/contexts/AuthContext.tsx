@@ -9,6 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '../firebase';
+import { formatUserFacingError, isOfflineOrUnavailableError } from '../lib/errors';
 import { updateUserProfile, upsertUserProfileAndDirectory } from '../services/db';
 import type { CurrencyCode, UserProfile } from '../types';
 
@@ -36,41 +37,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const FIREBASE_UNCONFIGURED_MSG =
   'Sign-in is temporarily unavailable. Please try again shortly.';
 
+function buildFallbackProfile(
+  user: User,
+  overrides?: { name?: string; email?: string; defaultCurrency?: CurrencyCode }
+): UserProfile {
+  return {
+    uid: user.uid,
+    name: overrides?.name || user.displayName || user.email?.split('@')[0] || 'KhataCircle Member',
+    email: overrides?.email || user.email || `${user.uid}@users.khatacircle.local`,
+    defaultCurrency: overrides?.defaultCurrency ?? 'PKR',
+  };
+}
+
 function formatFirebaseAuthError(error: unknown): string {
-  if (!(error instanceof Error)) return 'Authentication failed. Please try again.';
-  const msg = error.message;
-  if (msg.includes('auth/operation-not-allowed')) {
-    return 'Email and password sign-in is currently unavailable. Please continue with Google Sign-In.';
-  }
-  if (
-    msg.includes('auth/invalid-credential') ||
-    msg.includes('auth/wrong-password') ||
-    msg.includes('auth/user-not-found')
-  ) {
-    return 'Invalid email or password. Please check your credentials and try again.';
-  }
-  if (msg.includes('auth/email-already-in-use')) {
-    return 'An account with this email already exists. Please sign in instead.';
-  }
-  if (msg.includes('auth/weak-password')) {
-    return 'Password must be at least 6 characters long.';
-  }
-  if (msg.includes('auth/invalid-email')) {
-    return 'Please enter a valid email address.';
-  }
-  if (msg.includes('auth/unauthorized-domain')) {
-    return 'Google Sign-In is unavailable on this domain right now. Please sign in with email or try again shortly.';
-  }
-  if (msg.includes('auth/popup-closed-by-user')) {
-    return 'Sign-in popup was closed before completion.';
-  }
-  if (msg.includes('auth/popup-blocked')) {
-    return 'Sign-in popup was blocked by your browser. Please allow popups for this site.';
-  }
-  if (msg.includes('Firebase:') || msg.includes('auth/')) {
-    return 'Authentication failed. Please check your details and try again.';
-  }
-  return msg;
+  return formatUserFacingError(error, 'Authentication failed. Please check your details and try again.');
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -102,8 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: user.email || `${user.uid}@users.khatacircle.local`,
         });
         setProfile(ensured);
-      } catch (err) {
-        console.error('Failed to load user profile:', err);
+      } catch {
+        // Keep session active using authenticated user metadata if Firestore is temporarily unreachable
+        setProfile((prev) => prev ?? buildFallbackProfile(user));
       } finally {
         setLoading(false);
       }
@@ -114,6 +95,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearAuthError = () => setAuthError(null);
 
+  const ensureProfileSafely = async (
+    user: User,
+    params?: { name?: string; email?: string; defaultCurrency?: CurrencyCode }
+  ): Promise<UserProfile> => {
+    try {
+      return await upsertUserProfileAndDirectory({
+        uid: user.uid,
+        name: params?.name || user.displayName || user.email?.split('@')[0] || 'Member',
+        email: params?.email || user.email || `${user.uid}@users.khatacircle.local`,
+        defaultCurrency: params?.defaultCurrency,
+      });
+    } catch (err) {
+      if (isOfflineOrUnavailableError(err)) {
+        return buildFallbackProfile(user, params);
+      }
+      throw err;
+    }
+  };
+
   const loginWithGoogle = async () => {
     setAuthError(null);
     if (!auth || !googleProvider) {
@@ -122,12 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
-      const ensured = await upsertUserProfileAndDirectory({
-        uid: user.uid,
-        name: user.displayName || user.email?.split('@')[0] || 'Member',
-        email: user.email || `${user.uid}@users.khatacircle.local`,
-      });
+      const ensured = await ensureProfileSafely(result.user);
       setProfile(ensured);
     } catch (err) {
       const formatted = formatFirebaseAuthError(err);
@@ -144,11 +139,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const user = cred.user;
-      const ensured = await upsertUserProfileAndDirectory({
-        uid: user.uid,
-        name: user.displayName || user.email?.split('@')[0] || 'Member',
-        email: user.email || email.trim().toLowerCase(),
+      const ensured = await ensureProfileSafely(cred.user, {
+        email: cred.user.email || email.trim().toLowerCase(),
       });
       setProfile(ensured);
     } catch (err) {
@@ -178,8 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await updateFirebaseAuthProfile(cred.user, {
         displayName: params.name.trim(),
       });
-      const ensured = await upsertUserProfileAndDirectory({
-        uid: cred.user.uid,
+      const ensured = await ensureProfileSafely(cred.user, {
         name: params.name.trim(),
         email: params.email.trim().toLowerCase(),
         defaultCurrency: params.defaultCurrency,
@@ -193,14 +184,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveProfile = async (updates: { name: string; defaultCurrency: CurrencyCode }) => {
-    if (!firebaseUser || !profile) throw new Error('Not authenticated');
-    await updateUserProfile(firebaseUser.uid, profile.email, updates);
-    await updateFirebaseAuthProfile(firebaseUser, { displayName: updates.name.trim() });
-    setProfile({
-      ...profile,
-      name: updates.name.trim(),
-      defaultCurrency: updates.defaultCurrency,
-    });
+    if (!firebaseUser || !profile) {
+      throw new Error('Your session expired. Please sign in again.');
+    }
+    try {
+      await updateUserProfile(firebaseUser.uid, profile.email, updates);
+      await updateFirebaseAuthProfile(firebaseUser, { displayName: updates.name.trim() });
+      setProfile({
+        ...profile,
+        name: updates.name.trim(),
+        defaultCurrency: updates.defaultCurrency,
+      });
+    } catch (err) {
+      throw new Error(formatUserFacingError(err, 'Unable to save profile changes right now.'));
+    }
   };
 
   const logout = async () => {

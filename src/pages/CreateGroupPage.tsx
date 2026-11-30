@@ -6,6 +6,7 @@ import { GroupPreviewAside } from '../components/groups/GroupPreviewAside';
 import { Button, getButtonClasses } from '../components/ui/Button';
 import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
+import { formatUserFacingError } from '../lib/errors';
 import { isValidEmail } from '../lib/validation';
 import { createGroup } from '../services/db';
 import { SUPPORTED_CURRENCIES, type CurrencyCode } from '../types';
@@ -54,7 +55,7 @@ export function CreateGroupPage() {
       showToast(`Created group "${name.trim()}".`, 'success');
       navigate(`/groups/${groupId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create group.');
+      setError(formatUserFacingError(err, 'Unable to create group right now. Please try again.'));
     } finally {
       setSubmitting(false);
     }

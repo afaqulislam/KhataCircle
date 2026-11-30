@@ -1,6 +1,7 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
+import { formatUserFacingError } from './lib/errors';
 
 interface FirebaseAppletConfig {
   projectId: string;
@@ -61,7 +62,16 @@ let googleProviderInstance: GoogleAuthProvider | null = null;
 if (isFirebaseConfigured) {
   try {
     app = initializeApp(firebaseConfig);
-    dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId || '(default)');
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    try {
+      dbInstance = initializeFirestore(
+        app,
+        { experimentalAutoDetectLongPolling: true },
+        databaseId
+      );
+    } catch {
+      dbInstance = getFirestore(app, databaseId);
+    }
     authInstance = getAuth(app);
     googleProviderInstance = new GoogleAuthProvider();
   } catch {
@@ -85,31 +95,14 @@ export enum OperationType {
   WRITE = 'write',
 }
 
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-  };
-}
-
 export function handleFirestoreError(
   error: unknown,
-  operationType: OperationType,
-  path: string | null
+  _operationType: OperationType,
+  _path: string | null
 ): never {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth?.currentUser?.uid,
-      emailVerified: auth?.currentUser?.emailVerified,
-      isAnonymous: auth?.currentUser?.isAnonymous,
-    },
-    operationType,
-    path,
-  };
-  throw new Error(JSON.stringify(errInfo));
+  const friendlyMessage = formatUserFacingError(
+    error,
+    'Unable to sync with your ledger right now. Please try again.'
+  );
+  throw new Error(friendlyMessage);
 }

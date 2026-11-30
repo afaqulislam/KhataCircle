@@ -5,6 +5,7 @@ import { BrandMark } from '../components/AppShell';
 import { GoogleAuthButton } from '../components/auth/GoogleAuthButton';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
+import { formatUserFacingError } from '../lib/errors';
 
 export function LoginPage() {
   const { firebaseUser, loading, loginWithEmail, loginWithGoogle, authError, clearAuthError } =
@@ -38,7 +39,7 @@ export function LoginPage() {
       await loginWithEmail(email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setLocalError(formatUserFacingError(err, 'Unable to sign in. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -52,7 +53,7 @@ export function LoginPage() {
       await loginWithGoogle();
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setLocalError(formatUserFacingError(err, 'Google sign-in failed. Please try again.'));
     } finally {
       setSubmitting(false);
     }

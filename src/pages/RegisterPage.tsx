@@ -5,6 +5,7 @@ import { BrandMark } from '../components/AppShell';
 import { GoogleAuthButton } from '../components/auth/GoogleAuthButton';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
+import { formatUserFacingError } from '../lib/errors';
 import { isValidEmail } from '../lib/validation';
 import { SUPPORTED_CURRENCIES, type CurrencyCode } from '../types';
 
@@ -53,7 +54,7 @@ export function RegisterPage() {
       });
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Unable to register.');
+      setLocalError(formatUserFacingError(err, 'Unable to create account right now. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -67,7 +68,7 @@ export function RegisterPage() {
       await loginWithGoogle();
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Google sign-up failed.');
+      setLocalError(formatUserFacingError(err, 'Google sign-up failed. Please try again.'));
     } finally {
       setSubmitting(false);
     }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { formatUserFacingError } from '../lib/errors';
 import { BrandMark } from './AppShell';
 import { getButtonClasses } from './ui/Button';
 
@@ -18,17 +19,10 @@ export class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let readable = error.message || 'An unexpected error occurred.';
-    try {
-      const parsed = JSON.parse(readable) as { error?: string };
-      if (parsed.error) {
-        readable = 'Unable to complete this action right now. Please try again or return to your dashboard.';
-      }
-    } catch {
-      if (readable.includes('Firebase:') || readable.includes('Firestore')) {
-        readable = 'Unable to complete this action right now. Please try again shortly.';
-      }
-    }
+    const readable = formatUserFacingError(
+      error,
+      'Unable to complete this action right now. Please try again or return to your dashboard.'
+    );
     return { hasError: true, message: readable };
   }
 

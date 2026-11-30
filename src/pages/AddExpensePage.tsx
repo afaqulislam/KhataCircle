@@ -13,6 +13,7 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppData } from '../contexts/DataContext';
 import { computeEqualSplits, parseMajorToMinor, validateCustomSplits } from '../lib/finance';
+import { formatUserFacingError } from '../lib/errors';
 import { getTodayIsoDate, isValidDateString } from '../lib/validation';
 import { createExpense } from '../services/db';
 import type { ReceiptMeta, SplitMethod } from '../types';
@@ -160,7 +161,7 @@ export function AddExpensePage() {
       showToast(`Saved expense "${title.trim()}".`, 'success');
       navigate(`/expenses/${expenseId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save expense.');
+      setError(formatUserFacingError(err, 'Unable to save expense right now. Please try again.'));
     } finally {
       setSubmitting(false);
     }

@@ -12,6 +12,7 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppData } from '../contexts/DataContext';
 import { formatMinorCurrency } from '../lib/finance';
+import { formatUserFacingError } from '../lib/errors';
 import { deleteExpense, subscribeExpenseById } from '../services/db';
 import type { Expense } from '../types';
 
@@ -34,10 +35,17 @@ export function ExpenseDetailPage() {
       return;
     }
     setLoading(true);
-    const unsub = subscribeExpenseById(id, (data) => {
-      setExpense(data);
-      setLoading(false);
-    });
+    const unsub = subscribeExpenseById(
+      id,
+      (data) => {
+        setExpense(data);
+        setLoading(false);
+      },
+      (err) => {
+        setError(formatUserFacingError(err, 'Unable to load this expense right now.'));
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [id]);
 
@@ -61,7 +69,7 @@ export function ExpenseDetailPage() {
       showToast(`Deleted "${expense.title}".`, 'info');
       navigate(`/groups/${group.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete expense.');
+      setError(formatUserFacingError(err, 'Unable to delete expense right now.'));
       setDeleting(false);
       setConfirmOpen(false);
     }

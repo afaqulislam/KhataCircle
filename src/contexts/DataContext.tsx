@@ -61,8 +61,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const handleErr = () => {
-      setDataError('Unable to load your ledger right now. Please refresh or try again shortly.');
+    const handleErr = (err: unknown) => {
+      const msg =
+        err instanceof Error && err.message.toLowerCase().includes('offline')
+          ? 'Unable to reach the ledger service right now. Check your internet connection and refresh.'
+          : 'Unable to load your ledger right now. Please refresh or try again shortly.';
+      setDataError(msg);
       setLoading(false);
     };
 
@@ -70,6 +74,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       firebaseUser.uid,
       (data) => {
         setGroups(data);
+        setDataError(null);
         loadedFlags.groups = true;
         checkAllLoaded();
       },
@@ -80,6 +85,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       firebaseUser.uid,
       (data) => {
         setExpenses(data);
+        setDataError(null);
         loadedFlags.expenses = true;
         checkAllLoaded();
       },
@@ -90,6 +96,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       firebaseUser.uid,
       (data) => {
         setSettlements(data);
+        setDataError(null);
         loadedFlags.settlements = true;
         checkAllLoaded();
       },
@@ -100,6 +107,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       firebaseUser.uid,
       (data) => {
         setActivities(data);
+        setDataError(null);
         loadedFlags.activities = true;
         checkAllLoaded();
       },

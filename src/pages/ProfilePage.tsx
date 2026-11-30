@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { MemberAvatar } from '../components/ui/MemberAvatar';
 import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
+import { formatUserFacingError } from '../lib/errors';
 import { SUPPORTED_CURRENCIES, type CurrencyCode } from '../types';
 
 export function ProfilePage() {
@@ -36,7 +37,7 @@ export function ProfilePage() {
       await saveProfile({ name: name.trim(), defaultCurrency });
       showToast('Saved account preferences.', 'success');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save profile.');
+      setError(formatUserFacingError(err, 'Unable to save profile right now.'));
     } finally {
       setSaving(false);
     }

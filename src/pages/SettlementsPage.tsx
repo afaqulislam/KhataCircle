@@ -19,6 +19,7 @@ import {
   formatMinorCurrency,
   simplifyGroupDebts,
 } from '../lib/finance';
+import { formatUserFacingError } from '../lib/errors';
 import { markSettlementAsPaid, recordSettlement } from '../services/db';
 import type { Group, Settlement } from '../types';
 
@@ -96,7 +97,7 @@ export function SettlementsPage() {
       }
       setConfirmTarget(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update settlement.');
+      setError(formatUserFacingError(err, 'Unable to update settlement right now.'));
     } finally {
       setBusy(false);
     }
