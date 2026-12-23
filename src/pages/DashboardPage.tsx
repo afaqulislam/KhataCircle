@@ -91,7 +91,10 @@ export function DashboardPage() {
     return map;
   }, [groups]);
 
-  const recentExpenses = useMemo(() => expenses.slice(0, 6), [expenses]);
+  const recentExpenses = useMemo(
+    () => expenses.filter((e) => e.currency === activeCurrency).slice(0, 6),
+    [expenses, activeCurrency]
+  );
   const recentActivities = useMemo(() => activities.slice(0, 5), [activities]);
   const firstName = profile?.name?.split(' ')[0] || 'there';
 

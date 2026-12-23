@@ -11,10 +11,10 @@ interface CertCache {
 }
 
 let certCache: CertCache | null = null;
-let cachedProjectId: string | null | undefined;
+let cachedProjectId: string | null = null;
 
 export function resolveFirebaseProjectId(): string | null {
-  if (cachedProjectId !== undefined) return cachedProjectId;
+  if (cachedProjectId) return cachedProjectId;
 
   const envProjectId =
     process.env.FIREBASE_PROJECT_ID?.trim() ||
@@ -39,7 +39,6 @@ export function resolveFirebaseProjectId(): string | null {
     // Ignore invalid local config file
   }
 
-  cachedProjectId = null;
   return null;
 }
 

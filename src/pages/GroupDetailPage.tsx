@@ -50,6 +50,15 @@ export function GroupDetailPage() {
   );
   const suggestedSettlements = useMemo(() => simplifyGroupDebts(balances), [balances]);
   const reconcilesToZero = useMemo(() => verifyZeroSumInvariant(balances), [balances]);
+  const pendingPairKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of groupSettlements) {
+      if (s.status === 'pending') {
+        set.add(`${s.fromUserId}-${s.toUserId}`);
+      }
+    }
+    return set;
+  }, [groupSettlements]);
 
   const [expenseSearch, setExpenseSearch] = useState('');
   const filteredGroupExpenses = useMemo(() => {
@@ -226,6 +235,8 @@ export function GroupDetailPage() {
           <SuggestedTransfersCard
             group={group}
             transfers={suggestedSettlements}
+            currentUserId={profile?.uid}
+            pendingPairKeys={pendingPairKeys}
             onSelectTransfer={(s, status) => setConfirmSettlement({ ...s, status })}
           />
         </div>
@@ -286,7 +297,17 @@ export function GroupDetailPage() {
         title={confirmSettlement?.status === 'paid' ? 'Confirm Paid Settlement' : 'Record Pending Settlement'}
         description={
           confirmSettlement
-            ? `Record a ${confirmSettlement.status} settlement of ${formatMinorCurrency(confirmSettlement.amountMinor, group.currency)} from ${group.members[confirmSettlement.fromUserId]?.name || 'Member'} to ${group.members[confirmSettlement.toUserId]?.name || 'Member'}?`
+            ? `Record a ${confirmSettlement.status} settlement of ${formatMinorCurrency(confirmSettlement.amountMinor, group.currency)} from ${group.members[confirmSettlement.fromUserId]?.name || 'Member'} to ${group.members[confirmSettlement.toUserId]?.name || 'Member'}?${
+                pendingPairKeys.has(
+                  `${confirmSettlement.fromUserId}-${confirmSettlement.toUserId}`
+                )
+                  ? ' Note: a pending settlement already exists for this pair.'
+                  : ''
+              }${
+                confirmSettlement.status === 'paid'
+                  ? ' Paid settlements are permanent audit entries.'
+                  : ''
+              }`
             : ''
         }
         confirmLabel={confirmSettlement?.status === 'paid' ? 'Confirm Paid' : 'Record Pending'}

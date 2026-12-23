@@ -39,6 +39,13 @@ service cloud.firestore {
       return arr is list && arr.size() >= 1 && arr.size() <= 50 && arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 128;
     }
 
+    function matchesAuthEmailHash(emailHash) {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && hashing.sha256(request.auth.token.email.trim().lower()).toHexString().lower() == emailHash;
+    }
+
     function groupExists(groupId) {
       return exists(/databases/$(database)/documents/groups/$(groupId));
     }
@@ -47,8 +54,20 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/groups/$(groupId)).data;
     }
 
+    function groupExistsAfter(groupId) {
+      return existsAfter(/databases/$(database)/documents/groups/$(groupId));
+    }
+
+    function getGroupAfter(groupId) {
+      return getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
     function isGroupMemberById(groupId) {
       return isSignedIn() && groupExists(groupId) && request.auth.uid in getGroup(groupId).memberIds;
+    }
+
+    function isGroupMemberAfterById(groupId) {
+      return isSignedIn() && groupExistsAfter(groupId) && request.auth.uid in getGroupAfter(groupId).memberIds;
     }
 
     // --- Validation Blueprints ---
@@ -103,6 +122,8 @@ service cloud.firestore {
         && isValidMemberIds(data.participantIds)
         && data.splits is map
         && data.splits.keys().size() >= 1 && data.splits.keys().size() <= 50
+        && data.splits.keys().hasAll(data.participantIds)
+        && data.splits.keys().hasOnly(data.participantIds)
         && isValidDateStr(data.expenseDate)
         && (!('receiptMeta' in data) || (data.receiptMeta is map && data.receiptMeta.keys().size() <= 10))
         && isValidId(data.createdBy)
@@ -174,19 +195,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. Hash-Keyed Member Directory (No list, no email PII stored inside doc)
+    // 2. Hash-Keyed Member Directory (No list, no email PII stored inside doc, anti-squatting hash check)
     match /userDirectory/{emailHash} {
       allow get: if isSignedIn() && isValidId(emailHash) && emailHash.size() == 64;
       allow list: if false;
       allow create: if isSignedIn()
         && isValidId(emailHash)
         && emailHash.size() == 64
+        && matchesAuthEmailHash(emailHash)
         && isValidDirectoryEntry(incoming())
         && incoming().uid == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if isSignedIn()
         && isValidId(emailHash)
         && emailHash.size() == 64
+        && matchesAuthEmailHash(emailHash)
         && isValidDirectoryEntry(incoming())
         && existing().uid == request.auth.uid
         && incoming().uid == existing().uid
@@ -225,7 +248,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'currency', 'memberIds', 'members', 'updatedAt'])
           )
           ||
-          // Tier 2: Existing Group Member can add new members without removing existing members
+          // Tier 2: Existing Group Member can add new members or sync display names without removing existing members
           (
             incoming().memberIds.hasAll(existing().memberIds)
             && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'members', 'updatedAt'])
@@ -251,6 +274,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && isGroupMemberById(incoming().groupId)
+        && incoming().currency == getGroup(incoming().groupId).currency
         && incoming().paidBy in getGroup(incoming().groupId).memberIds
         && incoming().memberIds == getGroup(incoming().groupId).memberIds;
       allow update: if isSignedIn()
@@ -301,9 +325,16 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && isGroupMemberById(incoming().groupId)
+        && incoming().currency == getGroup(incoming().groupId).currency
         && incoming().fromUserId in getGroup(incoming().groupId).memberIds
         && incoming().toUserId in getGroup(incoming().groupId).memberIds
-        && incoming().memberIds == getGroup(incoming().groupId).memberIds;
+        && incoming().memberIds == getGroup(incoming().groupId).memberIds
+        && (
+          incoming().status == 'pending'
+          || incoming().fromUserId == request.auth.uid
+          || incoming().toUserId == request.auth.uid
+          || getGroup(incoming().groupId).createdBy == request.auth.uid
+        );
       allow update: if isSignedIn()
         && isValidId(settlementId)
         && isValidSettlement(incoming())
@@ -344,7 +375,7 @@ service cloud.firestore {
         && (existing().recordedBy == request.auth.uid || getGroup(existing().groupId).createdBy == request.auth.uid);
     }
 
-    // 6. Activities (Immutable Audit Log except memberIds sync)
+    // 6. Activities (Immutable Audit Log except memberIds sync; uses getAfter for atomic creation batches)
     match /activities/{activityId} {
       allow get: if isSignedIn()
         && isValidId(activityId)
@@ -357,8 +388,8 @@ service cloud.firestore {
         && incoming().id == activityId
         && incoming().actorId == request.auth.uid
         && incoming().createdAt == request.time
-        && isGroupMemberById(incoming().groupId)
-        && incoming().memberIds == getGroup(incoming().groupId).memberIds;
+        && isGroupMemberAfterById(incoming().groupId)
+        && incoming().memberIds == getGroupAfter(incoming().groupId).memberIds;
       allow update: if isSignedIn()
         && isValidId(activityId)
         && isValidActivity(incoming())

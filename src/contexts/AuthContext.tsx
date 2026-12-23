@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -28,6 +29,7 @@ interface AuthContextValue {
     password: string;
     defaultCurrency: CurrencyCode;
   }) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   saveProfile: (updates: { name: string; defaultCurrency: CurrencyCode }) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -58,6 +60,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(Boolean(auth));
   const [authError, setAuthError] = useState<string | null>(null);
+  const needsProfileSyncRef = useRef<{
+    user: User;
+    params?: { name?: string; email?: string; defaultCurrency?: CurrencyCode };
+  } | null>(null);
 
   useEffect(() => {
     if (!auth) {
@@ -70,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (!user) {
+        needsProfileSyncRef.current = null;
         setProfile(null);
         setLoading(false);
         return;
@@ -81,9 +88,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           name: user.displayName || user.email?.split('@')[0] || 'KhataCircle Member',
           email: user.email || `${user.uid}@users.khatacircle.local`,
         });
+        needsProfileSyncRef.current = null;
         setProfile(ensured);
       } catch {
-        // Keep session active using authenticated user metadata if Firestore is temporarily unreachable
+        // Keep session active using authenticated user metadata and retry once back online
+        needsProfileSyncRef.current = { user };
         setProfile((prev) => prev ?? buildFallbackProfile(user));
       } finally {
         setLoading(false);
@@ -93,6 +102,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const handleOnline = async () => {
+      const pending = needsProfileSyncRef.current;
+      if (!pending || !auth?.currentUser || auth.currentUser.uid !== pending.user.uid) return;
+      try {
+        const ensured = await upsertUserProfileAndDirectory({
+          uid: pending.user.uid,
+          name:
+            pending.params?.name ||
+            pending.user.displayName ||
+            pending.user.email?.split('@')[0] ||
+            'KhataCircle Member',
+          email:
+            pending.params?.email ||
+            pending.user.email ||
+            `${pending.user.uid}@users.khatacircle.local`,
+          defaultCurrency: pending.params?.defaultCurrency,
+        });
+        needsProfileSyncRef.current = null;
+        setProfile(ensured);
+      } catch {
+        // Will retry on the next online event or refresh
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
+
   const clearAuthError = () => setAuthError(null);
 
   const ensureProfileSafely = async (
@@ -100,14 +138,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     params?: { name?: string; email?: string; defaultCurrency?: CurrencyCode }
   ): Promise<UserProfile> => {
     try {
-      return await upsertUserProfileAndDirectory({
+      const ensured = await upsertUserProfileAndDirectory({
         uid: user.uid,
         name: params?.name || user.displayName || user.email?.split('@')[0] || 'Member',
         email: params?.email || user.email || `${user.uid}@users.khatacircle.local`,
         defaultCurrency: params?.defaultCurrency,
       });
+      needsProfileSyncRef.current = null;
+      return ensured;
     } catch (err) {
       if (isOfflineOrUnavailableError(err)) {
+        needsProfileSyncRef.current = { user, params };
         return buildFallbackProfile(user, params);
       }
       throw err;
@@ -183,6 +224,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const sendPasswordReset = async (email: string) => {
+    setAuthError(null);
+    if (!auth) {
+      setAuthError(FIREBASE_UNCONFIGURED_MSG);
+      throw new Error(FIREBASE_UNCONFIGURED_MSG);
+    }
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err) {
+      const formatted = formatUserFacingError(
+        err,
+        'Unable to send a password reset email right now. Please check the address and try again.'
+      );
+      setAuthError(formatted);
+      throw new Error(formatted);
+    }
+  };
+
   const saveProfile = async (updates: { name: string; defaultCurrency: CurrencyCode }) => {
     if (!firebaseUser || !profile) {
       throw new Error('Your session expired. Please sign in again.');
@@ -201,6 +260,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    needsProfileSyncRef.current = null;
     if (auth) {
       await signOut(auth);
     }
@@ -219,6 +279,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loginWithGoogle,
         loginWithEmail,
         registerWithEmail,
+        sendPasswordReset,
         saveProfile,
         logout,
       }}

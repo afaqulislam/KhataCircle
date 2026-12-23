@@ -154,10 +154,10 @@ export function LandingPage() {
                 </div>
                 <div>
                   <p className="text-[16px] leading-[1.2] font-bold text-woday-on-dark font-display tabular-nums">
-                    4 Currencies
+                    6 Currencies
                   </p>
                   <p className="mt-1 text-[12px] leading-[1.5] text-woday-muted-light">
-                    PKR, USD, GBP, EUR
+                    PKR, USD, GBP, EUR, AED, SAR
                   </p>
                 </div>
                 <div>
@@ -226,8 +226,8 @@ export function LandingPage() {
                     01. Create a Shared Group
                   </h3>
                   <p className="mt-2 text-[14px] leading-[1.5] text-woday-muted-dark max-w-[56ch]">
-                    Pick a currency such as PKR, USD, GBP, or EUR and add roommates or friends using
-                    their registered email.
+                    Pick a currency such as PKR, USD, GBP, EUR, AED, or SAR and add roommates or
+                    friends using their registered email.
                   </p>
                 </div>
 
@@ -326,8 +326,8 @@ export function LandingPage() {
                     </h3>
                     <p className="mt-3 text-[14px] leading-[1.5] text-woday-muted-light max-w-[58ch]">
                       Mark settlements paid after transferring cash, Raast, SadaPay, or bank funds
-                      outside the app, keeping an auditable payment record that stays reversible if
-                      logged by mistake.
+                      outside the app. Use Pending while waiting for confirmation; paid records are
+                      locked as permanent audit entries.
                     </p>
                   </div>
                 </div>

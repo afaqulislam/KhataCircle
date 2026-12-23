@@ -60,6 +60,16 @@ export function SettlementsPage() {
     return list;
   }, [groups, expenses, settlements]);
 
+  const pendingPairKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of settlements) {
+      if (s.status === 'pending') {
+        set.add(`${s.groupId}_${s.fromUserId}_${s.toUserId}`);
+      }
+    }
+    return set;
+  }, [settlements]);
+
   const filteredSettlements = useMemo(() => {
     if (statusFilter === 'all') return settlements;
     return settlements.filter((s) => s.status === statusFilter);
@@ -167,6 +177,9 @@ export function SettlementsPage() {
                   const key = `${item.group.id}_${item.fromUserId}_${item.toUserId}`;
                   const involvesMe =
                     item.fromUserId === profile?.uid || item.toUserId === profile?.uid;
+                  const canMarkPaid =
+                    involvesMe || item.group.createdBy === profile?.uid;
+                  const hasPending = pendingPairKeys.has(key);
 
                   return (
                     <div
@@ -196,20 +209,35 @@ export function SettlementsPage() {
                           </Link>{' '}
                           ({involvesMe ? 'involves your balance' : 'group member transfer'})
                         </p>
+                        {hasPending && (
+                          <p className="text-xs text-woday-ink flex items-center gap-1.5 pt-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>
+                              A pending record already exists for this pair. Confirm it below instead
+                              of creating a duplicate.
+                            </span>
+                          </p>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                         <span className="text-base font-bold text-woday-ink tabular-nums">
                           {formatMinorCurrency(item.amountMinor, item.group.currency)}
                         </span>
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => setConfirmTarget({ mode: 'create_paid', ...item })}
-                        >
-                          Mark Paid
-                        </Button>
+                        {canMarkPaid ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => setConfirmTarget({ mode: 'create_paid', ...item })}
+                          >
+                            Mark Paid
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-woday-muted-dark">
+                            Awaiting payer/recipient
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
@@ -224,6 +252,7 @@ export function SettlementsPage() {
           settlements={filteredSettlements}
           statusFilter={statusFilter}
           groupMap={groupMap}
+          currentUserId={profile?.uid}
           onStatusFilterChange={setStatusFilter}
           onMarkPaid={(group, settlement) =>
             setConfirmTarget({ mode: 'mark_paid', group, settlement })
@@ -237,8 +266,14 @@ export function SettlementsPage() {
         description={
           confirmTarget
             ? confirmTarget.mode === 'create_paid'
-              ? `Mark ${formatMinorCurrency(confirmTarget.amountMinor, confirmTarget.group.currency)} from ${confirmTarget.group.members[confirmTarget.fromUserId]?.name || 'Member'} to ${confirmTarget.group.members[confirmTarget.toUserId]?.name || 'Member'} as paid?`
-              : `Confirm that ${formatMinorCurrency(confirmTarget.settlement.amountMinor, confirmTarget.settlement.currency)} has been paid?`
+              ? `Mark ${formatMinorCurrency(confirmTarget.amountMinor, confirmTarget.group.currency)} from ${confirmTarget.group.members[confirmTarget.fromUserId]?.name || 'Member'} to ${confirmTarget.group.members[confirmTarget.toUserId]?.name || 'Member'} as paid?${
+                  pendingPairKeys.has(
+                    `${confirmTarget.group.id}_${confirmTarget.fromUserId}_${confirmTarget.toUserId}`
+                  )
+                    ? ' Warning: a pending settlement already exists for this pair.'
+                    : ''
+                } Paid records are permanent audit entries.`
+              : `Confirm that ${formatMinorCurrency(confirmTarget.settlement.amountMinor, confirmTarget.settlement.currency)} has been paid? Paid records are permanent audit entries.`
             : ''
         }
         confirmLabel="Confirm Paid"

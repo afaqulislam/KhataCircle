@@ -2,6 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { AlertCircle, FileImage, ScanLine, Upload, X } from 'lucide-react';
 import { auth } from '../firebase';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { prepareReceiptImageForUpload } from '../lib/imageCompression';
+import { isValidDateString } from '../lib/validation';
 import { EXPENSE_CATEGORIES, type ScannedReceiptResult } from '../types';
 import { ReceiptReviewForm } from './receipts/ReceiptReviewForm';
 import { Button } from './ui/Button';
@@ -21,8 +23,26 @@ interface ReceiptScannerModalProps {
   }) => void;
 }
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const VALID_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_INPUT_BYTES = 10 * 1024 * 1024;
+const VALID_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
+
+function inferImageMimeType(file: File): string | null {
+  const raw = file.type.trim().toLowerCase();
+  if (raw && VALID_TYPES.has(raw)) return raw;
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.heic')) return 'image/heic';
+  if (name.endsWith('.heif')) return 'image/heif';
+  return null;
+}
 
 export function ReceiptScannerModal({
   isOpen,
@@ -30,6 +50,9 @@ export function ReceiptScannerModal({
   onApplyVerifiedReceipt,
 }: ReceiptScannerModalProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedFileName, setSelectedFileName] = useState<string>('');
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [mimeType, setMimeType] = useState<string>('image/jpeg');
   const [base64Data, setBase64Data] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -44,6 +67,9 @@ export function ReceiptScannerModal({
 
   const handleClose = useCallback(() => {
     setPreviewUrl(null);
+    setSelectedFileName('');
+    setPreviewFailed(false);
+    setPreparing(false);
     setBase64Data(null);
     setAnalyzing(false);
     setError(null);
@@ -56,41 +82,51 @@ export function ReceiptScannerModal({
     onClose();
   }, [onClose]);
 
-  const dialogRef = useAccessibleDialog(isOpen, handleClose, analyzing);
+  const dialogRef = useAccessibleDialog(isOpen, handleClose, analyzing || preparing);
 
   if (!isOpen) return null;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setError(null);
     setResult(null);
+    setPreviewFailed(false);
     if (!file) return;
 
-    if (!VALID_TYPES.includes(file.type)) {
-      setError('Unsupported file format. Please select a JPG, PNG, or WebP image.');
+    const detectedType = inferImageMimeType(file);
+    if (!detectedType) {
+      setError('Unsupported file format. Please select a JPG, PNG, WebP, or HEIC image.');
       return;
     }
-    if (file.size > MAX_FILE_BYTES) {
-      setError('File size exceeds 5 MB. Please upload a smaller image.');
+    if (file.size > MAX_INPUT_BYTES) {
+      setError('File size exceeds 10 MB. Please choose a smaller photo.');
       return;
     }
 
-    setMimeType(file.type);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      const rawBase64 = dataUrl.split(',')[1] || '';
-      if (!rawBase64) {
-        setError('Could not read the selected image file.');
-        return;
-      }
-      setPreviewUrl(dataUrl);
-      setBase64Data(rawBase64);
-    };
-    reader.onerror = () => {
-      setError('Failed to read image file.');
-    };
-    reader.readAsDataURL(file);
+    setPreparing(true);
+    setBase64Data(null);
+    setPreviewUrl(null);
+    setSelectedFileName(file.name);
+
+    try {
+      const normalizedFile =
+        file.type === detectedType
+          ? file
+          : new File([file], file.name, { type: detectedType });
+      const prepared = await prepareReceiptImageForUpload(normalizedFile);
+      setMimeType(prepared.mimeType);
+      setPreviewUrl(prepared.dataUrl);
+      setBase64Data(prepared.base64);
+    } catch (err) {
+      setSelectedFileName('');
+      setError(
+        err instanceof Error ? err.message : 'Failed to prepare image for scanning.'
+      );
+    } finally {
+      setPreparing(false);
+      // Reset input so re-selecting the same file triggers onChange
+      e.target.value = '';
+    }
   };
 
   const handleAnalyze = async () => {
@@ -130,9 +166,11 @@ export function ReceiptScannerModal({
       if (!resp.ok || !data) {
         setError(
           data?.error ||
-            (resp.status === 503 || resp.status === 504
-              ? 'The receipt scanner is busy right now. Please wait a moment and try again.'
-              : 'Unable to analyze receipt. Please try again.')
+            (resp.status === 413
+              ? 'Receipt image is too large to upload. Please crop or take a smaller photo.'
+              : resp.status === 503 || resp.status === 504
+                ? 'The receipt scanner is busy right now. Please wait a moment and try again.'
+                : 'Unable to analyze receipt. Please try again.')
         );
         return;
       }
@@ -160,9 +198,14 @@ export function ReceiptScannerModal({
       setError('Please enter a merchant or expense title before applying.');
       return;
     }
-    const parsedNum = Number.parseFloat(editAmount);
-    if (!editAmount.trim() || Number.isNaN(parsedNum) || parsedNum <= 0) {
+    const parsedNum = Number.parseFloat(editAmount.replace(/,/g, ''));
+    if (!editAmount.trim() || !Number.isFinite(parsedNum) || parsedNum <= 0) {
       setError('Please verify and enter a valid total amount greater than zero.');
+      return;
+    }
+    const trimmedDate = editDate.trim();
+    if (trimmedDate && !isValidDateString(trimmedDate)) {
+      setError('Please enter a valid receipt date (YYYY-MM-DD) or leave it blank.');
       return;
     }
 
@@ -177,7 +220,7 @@ export function ReceiptScannerModal({
     onApplyVerifiedReceipt({
       title: editMerchant.trim(),
       amount: parsedNum.toFixed(2),
-      date: editDate.trim(),
+      date: trimmedDate,
       category: editCategory,
       description: itemSummary,
       merchantName: editMerchant.trim(),
@@ -194,7 +237,7 @@ export function ReceiptScannerModal({
       aria-modal="true"
       aria-labelledby="receipt-scanner-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !analyzing) handleClose();
+        if (e.target === e.currentTarget && !analyzing && !preparing) handleClose();
       }}
     >
       <div
@@ -220,7 +263,7 @@ export function ReceiptScannerModal({
           <button
             type="button"
             onClick={handleClose}
-            disabled={analyzing}
+            disabled={analyzing || preparing}
             className="min-w-[44px] min-h-[44px] -mr-2 inline-flex items-center justify-center text-woday-muted-light hover:text-woday-on-dark rounded-[10px] transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-on-dark cursor-pointer disabled:opacity-50"
             aria-label="Close scanner"
           >
@@ -234,17 +277,36 @@ export function ReceiptScannerModal({
               <label className="block border border-dashed border-woday-muted-light rounded-[20px] p-4 text-center cursor-pointer hover:border-woday-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-woday-dark transition-colors duration-200 ease-in-out bg-woday-light">
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                   onChange={handleFileChange}
-                  aria-label="Upload receipt image (JPG, PNG, or WebP)"
+                  disabled={analyzing || preparing}
+                  aria-label="Upload receipt image (JPG, PNG, WebP, or HEIC)"
                   className="sr-only"
                 />
-                {previewUrl ? (
+                {preparing ? (
+                  <div className="py-10 flex flex-col items-center gap-2 text-woday-muted-dark">
+                    <FileImage className="w-5 h-5 text-woday-ink" aria-hidden="true" />
+                    <span className="text-[14px] leading-[1.5] font-semibold text-woday-ink mt-1">
+                      Optimizing photo...
+                    </span>
+                  </div>
+                ) : previewUrl && !previewFailed ? (
                   <img
                     src={previewUrl}
                     alt="Uploaded receipt preview"
+                    onError={() => setPreviewFailed(true)}
                     className="max-h-64 mx-auto rounded-[10px] object-contain"
                   />
+                ) : base64Data && previewFailed ? (
+                  <div className="py-10 px-3 flex flex-col items-center gap-2 text-woday-muted-dark">
+                    <FileImage className="w-5 h-5 text-woday-ink" aria-hidden="true" />
+                    <span className="text-[14px] leading-[1.5] font-semibold text-woday-ink mt-1 break-all">
+                      {selectedFileName || 'Receipt photo selected'}
+                    </span>
+                    <span className="text-[12px] leading-[1.5] text-woday-muted-dark">
+                      Preview unavailable for this format in your browser, but it is ready to scan.
+                    </span>
+                  </div>
                 ) : (
                   <div className="py-10 flex flex-col items-center gap-2 text-woday-muted-dark">
                     <Upload className="w-5 h-5 text-woday-ink" aria-hidden="true" />
@@ -252,17 +314,18 @@ export function ReceiptScannerModal({
                       Choose a Receipt Photo
                     </span>
                     <span className="text-[12px] leading-[1.5] text-woday-muted-dark">
-                      JPG, PNG, or WebP up to 5 MB
+                      JPG, PNG, WebP, or HEIC up to 10 MB (auto-compressed)
                     </span>
                   </div>
                 )}
               </label>
 
-              {previewUrl && (
+              {base64Data && (
                 <Button
                   variant="primary"
                   size="lg"
                   loading={analyzing}
+                  disabled={preparing}
                   onClick={handleAnalyze}
                   className="w-full"
                 >

@@ -39,7 +39,7 @@
     },
     "UserDirectoryEntry": {
       "title": "UserDirectoryEntry",
-      "description": "Keyed lookup entry (document ID is SHA-256 hex of lowercase email) exposing only uid and display name for group invitations without listing PII.",
+      "description": "Keyed lookup entry (document ID is lowercase SHA-256 hex of normalized email verified against request.auth.token.email) exposing only uid and display name for group invitations without listing PII.",
       "type": "object",
       "properties": {
         "uid": {
@@ -171,7 +171,7 @@
         },
         "splits": {
           "type": "object",
-          "description": "Map of participant UID to integer minor-unit share."
+          "description": "Map of participant UID to integer minor-unit share. Keys must match participantIds exactly; sum validation runs client-side because Firestore rules cannot iterate map values."
         },
         "expenseDate": {
           "type": "string",
@@ -202,7 +202,7 @@
     },
     "Settlement": {
       "title": "Settlement",
-      "description": "Recorded settlement payment between two group members.",
+      "description": "Recorded settlement payment between two group members. Must match parent group currency; creating directly as paid requires payer, recipient, or group creator, and paid records are locked.",
       "type": "object",
       "properties": {
         "id": {

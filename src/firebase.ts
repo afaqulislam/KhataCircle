@@ -1,6 +1,12 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
-import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 import { formatUserFacingError } from './lib/errors';
 
 interface FirebaseAppletConfig {
@@ -66,11 +72,24 @@ if (isFirebaseConfigured) {
     try {
       dbInstance = initializeFirestore(
         app,
-        { experimentalAutoDetectLongPolling: true },
+        {
+          experimentalAutoDetectLongPolling: true,
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        },
         databaseId
       );
     } catch {
-      dbInstance = getFirestore(app, databaseId);
+      try {
+        dbInstance = initializeFirestore(
+          app,
+          { experimentalAutoDetectLongPolling: true },
+          databaseId
+        );
+      } catch {
+        dbInstance = getFirestore(app, databaseId);
+      }
     }
     authInstance = getAuth(app);
     googleProviderInstance = new GoogleAuthProvider();

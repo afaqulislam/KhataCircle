@@ -13,6 +13,18 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`ETIMEDOUT: ${label} exceeded ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 function getErrorStatus(error: unknown): number | undefined {
   if (typeof error === 'object' && error !== null) {
     if ('status' in error && typeof (error as { status?: unknown }).status === 'number') {
@@ -40,6 +52,7 @@ function isTransientGeminiError(error: unknown): boolean {
     message.includes('internal') ||
     message.includes('econnreset') ||
     message.includes('etimedout') ||
+    message.includes('timeout') ||
     message.includes('fetch failed')
   );
 }
@@ -50,6 +63,19 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/webp',
   'image/heic',
   'image/heif',
+]);
+
+const HEIC_BRANDS = new Set([
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+  'mif1',
+  'msf1',
 ]);
 
 const ALLOWED_CATEGORIES = new Set([
@@ -64,7 +90,62 @@ const ALLOWED_CATEGORIES = new Set([
   'Other',
 ]);
 
-const MAX_BASE64_BYTES = 6 * 1024 * 1024;
+// ~3.2 MB decoded binary keeps base64 JSON safely under Vercel's ~4.5 MB serverless body cap
+const MAX_DECODED_BYTES = Math.floor(3.2 * 1024 * 1024);
+const MODEL_ATTEMPT_TIMEOUT_MS = 4500;
+
+function matchesImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  if (buffer.length < 12) return false;
+
+  if (mimeType === 'image/jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+
+  if (mimeType === 'image/png') {
+    return (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+
+  if (mimeType === 'image/webp') {
+    return (
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+
+  if (mimeType === 'image/heic' || mimeType === 'image/heif') {
+    const boxType = buffer.subarray(4, 8).toString('ascii');
+    const brand = buffer.subarray(8, 12).toString('ascii').toLowerCase();
+    return boxType === 'ftyp' && HEIC_BRANDS.has(brand);
+  }
+
+  return false;
+}
+
+function isValidReceiptDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [yearStr, monthStr, dayStr] = value.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -139,7 +220,7 @@ export async function processReceiptScanRequest(
     return {
       status: 400,
       payload: {
-        error: 'Unsupported image format. Please upload JPG, PNG, or WebP.',
+        error: 'Unsupported image format. Please upload JPG, PNG, WebP, or HEIC/HEIF.',
       },
     };
   }
@@ -154,12 +235,21 @@ export async function processReceiptScanRequest(
     };
   }
 
-  const estimatedBytes = Math.floor((cleanBase64.length * 3) / 4);
-  if (estimatedBytes > MAX_BASE64_BYTES) {
+  const imageBuffer = Buffer.from(cleanBase64, 'base64');
+  if (imageBuffer.length > MAX_DECODED_BYTES) {
     return {
       status: 413,
       payload: {
-        error: 'Receipt image exceeds the 6 MB limit. Please upload a smaller photo.',
+        error: 'Receipt image is too large to process. Please upload a smaller or cropped photo.',
+      },
+    };
+  }
+
+  if (!matchesImageMagicBytes(imageBuffer, mimeType)) {
+    return {
+      status: 400,
+      payload: {
+        error: 'The uploaded file does not match a valid image format. Please choose a JPG, PNG, WebP, or HEIC photo.',
       },
     };
   }
@@ -263,13 +353,17 @@ export async function processReceiptScanRequest(
         await sleep(attempt.delayMs);
       }
       try {
-        response = await ai.models.generateContent({
-          model: attempt.model,
-          contents,
-          config: attempt.useLowThinking
-            ? { ...baseConfig, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-            : baseConfig,
-        });
+        response = await withTimeout(
+          ai.models.generateContent({
+            model: attempt.model,
+            contents,
+            config: attempt.useLowThinking
+              ? { ...baseConfig, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : baseConfig,
+          }),
+          MODEL_ATTEMPT_TIMEOUT_MS,
+          attempt.model
+        );
         break;
       } catch (err) {
         lastError = err;
@@ -357,8 +451,8 @@ export async function processReceiptScanRequest(
         : 'Other';
 
     const receiptDate =
-      typeof parsed.receiptDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.receiptDate)
-        ? parsed.receiptDate
+      typeof parsed.receiptDate === 'string' && isValidReceiptDate(parsed.receiptDate.trim())
+        ? parsed.receiptDate.trim()
         : '';
 
     let validationWarning: string | undefined;
@@ -366,8 +460,13 @@ export async function processReceiptScanRequest(
       validationWarning =
         'Total amount could not be detected cleanly. Please verify and enter the exact total before saving.';
     } else if (items.length > 0) {
-      const itemsSum = items.reduce((acc, it) => acc + it.price, 0);
-      if (itemsSum > 0 && Math.abs(itemsSum - totalAmount) > totalAmount * 0.35) {
+      const lineTotalSum = items.reduce((acc, it) => acc + it.price, 0);
+      const unitTimesQtySum = items.reduce((acc, it) => acc + it.price * it.quantity, 0);
+      const closestDiff = Math.min(
+        Math.abs(lineTotalSum - totalAmount),
+        Math.abs(unitTimesQtySum - totalAmount)
+      );
+      if ((lineTotalSum > 0 || unitTimesQtySum > 0) && closestDiff > totalAmount * 0.35) {
         validationWarning =
           'Line-item prices differ from the extracted total (tax, tip, or discounts may apply). Please verify the total.';
       }

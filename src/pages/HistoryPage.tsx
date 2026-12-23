@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { SkeletonCardList } from '../components/ui/Skeleton';
 import { useAppData } from '../contexts/DataContext';
 import { formatMinorCurrency } from '../lib/finance';
+import { formatLocalIsoDate } from '../lib/validation';
 import type { Group } from '../types';
 
 interface UnifiedHistoryRow {
@@ -113,7 +114,7 @@ export function HistoryPage() {
       list.push({
         id: `act_${act.id}`,
         kind: 'activity',
-        date: d.toISOString().slice(0, 10),
+        date: formatLocalIsoDate(d),
         sortTime: act.createdAt?.toMillis?.() ?? d.getTime(),
         groupId: act.groupId,
         groupName: grp?.name || 'Group',

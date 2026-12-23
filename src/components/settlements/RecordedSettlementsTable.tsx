@@ -19,6 +19,7 @@ interface RecordedSettlementsTableProps {
   settlements: Settlement[];
   statusFilter: RecordedStatusFilter;
   groupMap: Map<string, Group>;
+  currentUserId?: string;
   onStatusFilterChange: (filter: RecordedStatusFilter) => void;
   onMarkPaid: (group: Group, settlement: Settlement) => void;
 }
@@ -28,6 +29,7 @@ export function RecordedSettlementsTable({
   settlements,
   statusFilter,
   groupMap,
+  currentUserId,
   onStatusFilterChange,
   onMarkPaid,
 }: RecordedSettlementsTableProps) {
@@ -118,14 +120,22 @@ export function RecordedSettlementsTable({
                     </td>
                     <td className="py-4 px-6 text-right whitespace-nowrap">
                       {stl.status === 'pending' && grp ? (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => onMarkPaid(grp, stl)}
-                        >
-                          Mark Paid
-                        </Button>
+                        !currentUserId ||
+                        currentUserId === stl.fromUserId ||
+                        currentUserId === stl.toUserId ||
+                        currentUserId === stl.recordedBy ||
+                        currentUserId === grp.createdBy ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => onMarkPaid(grp, stl)}
+                          >
+                            Mark Paid
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-woday-muted-dark">Awaiting confirmation</span>
+                        )
                       ) : (
                         <span className="text-xs text-woday-muted-dark">Confirmed</span>
                       )}

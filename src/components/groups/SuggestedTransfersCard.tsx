@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { formatMinorCurrency } from '../../lib/finance';
 import type { Group, SuggestedSettlement } from '../../types';
 import { Button } from '../ui/Button';
@@ -9,12 +9,16 @@ import { Tooltip } from '../ui/Tooltip';
 interface SuggestedTransfersCardProps {
   group: Group;
   transfers: SuggestedSettlement[];
+  currentUserId?: string;
+  pendingPairKeys?: Set<string>;
   onSelectTransfer: (transfer: SuggestedSettlement, status: 'paid' | 'pending') => void;
 }
 
 export function SuggestedTransfersCard({
   group,
   transfers,
+  currentUserId,
+  pendingPairKeys,
   onSelectTransfer,
 }: SuggestedTransfersCardProps) {
   return (
@@ -47,9 +51,16 @@ export function SuggestedTransfersCard({
             {transfers.map((s) => {
               const fromName = group.members[s.fromUserId]?.name || 'Member';
               const toName = group.members[s.toUserId]?.name || 'Member';
+              const pairKey = `${s.fromUserId}-${s.toUserId}`;
+              const hasPending = pendingPairKeys?.has(pairKey) ?? false;
+              const canMarkPaid =
+                !currentUserId ||
+                currentUserId === s.fromUserId ||
+                currentUserId === s.toUserId ||
+                currentUserId === group.createdBy;
 
               return (
-                <div key={`${s.fromUserId}-${s.toUserId}`} className="p-5 space-y-3">
+                <div key={pairKey} className="p-5 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0 text-[14px] leading-[1.5]">
                       <MemberAvatar uid={s.fromUserId} name={fromName} size="xs" />
@@ -63,15 +74,27 @@ export function SuggestedTransfersCard({
                     </p>
                   </div>
 
+                  {hasPending && (
+                    <p className="text-[12px] leading-[1.5] text-woday-ink flex items-center gap-2">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        A pending settlement already exists for this pair. Confirm it in Settlements
+                        to avoid duplicates.
+                      </span>
+                    </p>
+                  )}
+
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => onSelectTransfer(s, 'paid')}
-                    >
-                      Mark Paid
-                    </Button>
+                    {canMarkPaid && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => onSelectTransfer(s, 'paid')}
+                      >
+                        Mark Paid
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="secondary"
@@ -81,6 +104,11 @@ export function SuggestedTransfersCard({
                       Record Pending
                     </Button>
                   </div>
+                  {!canMarkPaid && (
+                    <p className="text-[11px] leading-[1.4] text-woday-muted-dark">
+                      Only {fromName}, {toName}, or the group creator can confirm paid status.
+                    </p>
+                  )}
                 </div>
               );
             })}

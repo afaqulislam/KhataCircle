@@ -1,12 +1,13 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -16,13 +17,6 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-
-function requireDb(): Firestore {
-  if (!db) {
-    throw new Error('Unable to connect to the ledger service right now. Please try again shortly.');
-  }
-  return db;
-}
 import {
   clampString,
   getTodayIsoDate,
@@ -31,6 +25,7 @@ import {
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_TITLE_LENGTH,
+  normalizeEmail,
 } from '../lib/validation';
 import type {
   Activity,
@@ -45,9 +40,54 @@ import type {
   UserProfile,
 } from '../types';
 
+function requireDb(): Firestore {
+  if (!db) {
+    throw new Error('Unable to connect to the ledger service right now. Please try again shortly.');
+  }
+  return db;
+}
+
 function generateId(prefix: string): string {
   const rand = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
   return `${prefix}_${rand}`;
+}
+
+function buildActivityPayload(params: {
+  groupId: string;
+  memberIds: string[];
+  actorId: string;
+  actorName: string;
+  type: ActivityType;
+  summary: string;
+  relatedId: string;
+}): { id: string; data: Record<string, unknown> } {
+  const activityId = generateId('act');
+  return {
+    id: activityId,
+    data: {
+      id: activityId,
+      groupId: params.groupId,
+      memberIds: params.memberIds,
+      actorId: params.actorId,
+      actorName: clampString(params.actorName, MAX_NAME_LENGTH) || 'Member',
+      type: params.type,
+      summary: clampString(params.summary, MAX_NOTE_LENGTH),
+      relatedId: params.relatedId,
+      createdAt: serverTimestamp(),
+    },
+  };
+}
+
+/**
+ * Fetches the latest group document so mutations always submit current memberIds
+ * and avoid false permission-denied failures when another tab added a member.
+ */
+async function fetchFreshGroup(groupId: string, fallback: Group): Promise<Group> {
+  const snap = await getDoc(doc(requireDb(), 'groups', groupId));
+  if (!snap.exists()) {
+    return fallback;
+  }
+  return snap.data() as Group;
 }
 
 export async function upsertUserProfileAndDirectory(params: {
@@ -56,32 +96,40 @@ export async function upsertUserProfileAndDirectory(params: {
   email: string;
   defaultCurrency?: CurrencyCode;
 }): Promise<UserProfile> {
-  const userRef = doc(requireDb(), 'users', params.uid);
+  const firestore = requireDb();
+  const userRef = doc(firestore, 'users', params.uid);
   const cleanName = clampString(params.name || params.email.split('@')[0] || 'Member', MAX_NAME_LENGTH);
-  const cleanEmail = params.email.trim().toLowerCase();
+  const cleanEmail = normalizeEmail(params.email);
   const emailHash = await hashEmailForDirectory(cleanEmail);
-  const dirRef = doc(requireDb(), 'userDirectory', emailHash);
+  const dirRef = doc(firestore, 'userDirectory', emailHash);
 
   try {
-    const existingSnap = await getDoc(userRef);
+    const [existingSnap, dirSnap] = await Promise.all([getDoc(userRef), getDoc(dirRef)]);
+
     if (existingSnap.exists()) {
       const existingData = existingSnap.data() as UserProfile;
-      // Sync directory name if needed
-      const dirSnap = await getDoc(dirRef);
+      // Ensure directory entry exists and stays aligned with current display name
       if (!dirSnap.exists()) {
         await setDoc(dirRef, {
           uid: params.uid,
           name: existingData.name,
           updatedAt: serverTimestamp(),
         });
+      } else {
+        const dirData = dirSnap.data() as { uid: string; name: string };
+        if (dirData.uid === params.uid && dirData.name !== existingData.name) {
+          await updateDoc(dirRef, {
+            name: existingData.name,
+            updatedAt: serverTimestamp(),
+          });
+        }
       }
       return existingData;
     }
 
-    const newProfile: Omit<UserProfile, 'createdAt' | 'updatedAt'> & {
-      createdAt: ReturnType<typeof serverTimestamp>;
-      updatedAt: ReturnType<typeof serverTimestamp>;
-    } = {
+    // Commit new user profile and directory lookup entry atomically
+    const batch = writeBatch(firestore);
+    const newProfilePayload = {
       uid: params.uid,
       name: cleanName,
       email: cleanEmail,
@@ -89,25 +137,32 @@ export async function upsertUserProfileAndDirectory(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
+    batch.set(userRef, newProfilePayload);
 
-    await setDoc(userRef, newProfile);
-
-    const dirSnap = await getDoc(dirRef);
     if (dirSnap.exists()) {
-      await updateDoc(dirRef, {
-        name: cleanName,
-        updatedAt: serverTimestamp(),
-      });
+      const dirData = dirSnap.data() as { uid: string };
+      if (dirData.uid === params.uid) {
+        batch.update(dirRef, {
+          name: cleanName,
+          updatedAt: serverTimestamp(),
+        });
+      }
     } else {
-      await setDoc(dirRef, {
+      batch.set(dirRef, {
         uid: params.uid,
         name: cleanName,
         updatedAt: serverTimestamp(),
       });
     }
 
-    const createdSnap = await getDoc(userRef);
-    return createdSnap.data() as UserProfile;
+    await batch.commit();
+
+    return {
+      uid: params.uid,
+      name: cleanName,
+      email: cleanEmail,
+      defaultCurrency: params.defaultCurrency ?? 'PKR',
+    };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `users/${params.uid}`);
   }
@@ -122,29 +177,56 @@ export async function updateUserProfile(
   if (!cleanName) {
     throw new Error('Display name cannot be empty.');
   }
-  const userRef = doc(requireDb(), 'users', uid);
+  const firestore = requireDb();
+  const userRef = doc(firestore, 'users', uid);
   const emailHash = await hashEmailForDirectory(email);
-  const dirRef = doc(requireDb(), 'userDirectory', emailHash);
+  const dirRef = doc(firestore, 'userDirectory', emailHash);
 
   try {
-    await updateDoc(userRef, {
+    const [dirSnap, groupsSnap] = await Promise.all([
+      getDoc(dirRef),
+      getDocs(query(collection(firestore, 'groups'), where('memberIds', 'array-contains', uid))),
+    ]);
+
+    const batch = writeBatch(firestore);
+    batch.update(userRef, {
       name: cleanName,
       defaultCurrency: updates.defaultCurrency,
       updatedAt: serverTimestamp(),
     });
-    const dirSnap = await getDoc(dirRef);
+
     if (dirSnap.exists()) {
-      await updateDoc(dirRef, {
+      batch.update(dirRef, {
         name: cleanName,
         updatedAt: serverTimestamp(),
       });
     } else {
-      await setDoc(dirRef, {
+      batch.set(dirRef, {
         uid,
         name: cleanName,
         updatedAt: serverTimestamp(),
       });
     }
+
+    // Propagate updated display name to member snapshots in all groups the user belongs to
+    const groupDocs = groupsSnap.docs;
+    groupDocs.slice(0, 400).forEach((groupDoc) => {
+      const grp = groupDoc.data() as Group;
+      const existingMember = grp.members[uid];
+      if (!existingMember || existingMember.name === cleanName) return;
+      batch.update(groupDoc.ref, {
+        members: {
+          ...grp.members,
+          [uid]: {
+            ...existingMember,
+            name: cleanName,
+          },
+        },
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
   }
@@ -153,7 +235,7 @@ export async function updateUserProfile(
 export async function lookupRegisteredUserByEmail(
   email: string
 ): Promise<{ uid: string; name: string; email: string } | null> {
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeEmail(email);
   const emailHash = await hashEmailForDirectory(normalized);
   const path = `userDirectory/${emailHash}`;
 
@@ -171,34 +253,6 @@ export async function lookupRegisteredUserByEmail(
   }
 }
 
-async function logActivity(params: {
-  groupId: string;
-  memberIds: string[];
-  actorId: string;
-  actorName: string;
-  type: ActivityType;
-  summary: string;
-  relatedId: string;
-}): Promise<void> {
-  const activityId = generateId('act');
-  const path = `activities/${activityId}`;
-  try {
-    await setDoc(doc(requireDb(), 'activities', activityId), {
-      id: activityId,
-      groupId: params.groupId,
-      memberIds: params.memberIds,
-      actorId: params.actorId,
-      actorName: clampString(params.actorName, MAX_NAME_LENGTH) || 'Member',
-      type: params.type,
-      summary: clampString(params.summary, MAX_NOTE_LENGTH),
-      relatedId: params.relatedId,
-      createdAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
-}
-
 export async function createGroup(params: {
   name: string;
   description: string;
@@ -206,6 +260,7 @@ export async function createGroup(params: {
   creator: UserProfile;
   initialMemberEmails?: string[];
 }): Promise<string> {
+  const firestore = requireDb();
   const groupId = generateId('grp');
   const path = `groups/${groupId}`;
 
@@ -214,16 +269,23 @@ export async function createGroup(params: {
     [params.creator.uid]: {
       uid: params.creator.uid,
       name: clampString(params.creator.name, MAX_NAME_LENGTH),
-      email: params.creator.email.trim().toLowerCase(),
+      email: normalizeEmail(params.creator.email),
       role: 'owner',
     },
   };
 
   if (params.initialMemberEmails && params.initialMemberEmails.length > 0) {
-    for (const rawEmail of params.initialMemberEmails) {
-      const found = await lookupRegisteredUserByEmail(rawEmail);
+    const uniqueEmails = Array.from(new Set(params.initialMemberEmails.map(normalizeEmail)));
+    const results = await Promise.all(
+      uniqueEmails.map(async (em) => ({
+        email: em,
+        found: await lookupRegisteredUserByEmail(em),
+      }))
+    );
+
+    for (const { email, found } of results) {
       if (!found) {
-        throw new Error(`No registered KhataCircle account found for ${rawEmail.trim()}.`);
+        throw new Error(`No registered KhataCircle account found for ${email}.`);
       }
       if (!memberIds.includes(found.uid)) {
         if (memberIds.length >= 50) {
@@ -240,8 +302,20 @@ export async function createGroup(params: {
     }
   }
 
+  const activity = buildActivityPayload({
+    groupId,
+    memberIds,
+    actorId: params.creator.uid,
+    actorName: params.creator.name,
+    type: 'group_created',
+    summary: `Created group "${clampString(params.name, 80)}" (${params.currency})`,
+    relatedId: groupId,
+  });
+
   try {
-    await setDoc(doc(requireDb(), 'groups', groupId), {
+    // Atomic commit of group + initial activity using getAfter() rule verification
+    const batch = writeBatch(firestore);
+    batch.set(doc(firestore, 'groups', groupId), {
       id: groupId,
       name: clampString(params.name, MAX_NAME_LENGTH),
       description: clampString(params.description, MAX_DESCRIPTION_LENGTH),
@@ -252,19 +326,11 @@ export async function createGroup(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    batch.set(doc(firestore, 'activities', activity.id), activity.data);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
-
-  await logActivity({
-    groupId,
-    memberIds,
-    actorId: params.creator.uid,
-    actorName: params.creator.name,
-    type: 'group_created',
-    summary: `Created group "${clampString(params.name, 80)}" (${params.currency})`,
-    relatedId: groupId,
-  });
 
   return groupId;
 }
@@ -274,7 +340,8 @@ export async function addMemberToGroup(params: {
   email: string;
   actor: UserProfile;
 }): Promise<GroupMemberSnapshot> {
-  const cleanEmail = params.email.trim().toLowerCase();
+  const firestore = requireDb();
+  const cleanEmail = normalizeEmail(params.email);
   const found = await lookupRegisteredUserByEmail(cleanEmail);
   if (!found) {
     throw new Error(
@@ -282,51 +349,61 @@ export async function addMemberToGroup(params: {
     );
   }
 
-  if (params.group.memberIds.includes(found.uid)) {
-    throw new Error(`${found.name} is already a member of this group.`);
-  }
-  if (params.group.memberIds.length >= 50) {
-    throw new Error('This group has reached the maximum of 50 members.');
-  }
-
-  const nextMemberIds = [...params.group.memberIds, found.uid];
   const newMember: GroupMemberSnapshot = {
     uid: found.uid,
     name: clampString(found.name, MAX_NAME_LENGTH),
     email: found.email,
     role: 'member',
   };
-  const nextMembers: Record<string, GroupMemberSnapshot> = {
-    ...params.group.members,
-    [found.uid]: newMember,
-  };
+
+  const groupRef = doc(firestore, 'groups', params.group.id);
+  let nextMemberIds: string[] = [];
 
   try {
-    await updateDoc(doc(requireDb(), 'groups', params.group.id), {
-      memberIds: nextMemberIds,
-      members: nextMembers,
-      updatedAt: serverTimestamp(),
+    // Use a transaction so concurrent member invites never overwrite each other
+    await runTransaction(firestore, async (tx) => {
+      const snap = await tx.get(groupRef);
+      if (!snap.exists()) {
+        throw new Error('This group no longer exists.');
+      }
+      const latest = snap.data() as Group;
+      if (latest.memberIds.includes(found.uid)) {
+        throw new Error(`${found.name} is already a member of this group.`);
+      }
+      if (latest.memberIds.length >= 50) {
+        throw new Error('This group has reached the maximum of 50 members.');
+      }
+
+      nextMemberIds = [...latest.memberIds, found.uid];
+      tx.update(groupRef, {
+        memberIds: nextMemberIds,
+        members: {
+          ...latest.members,
+          [found.uid]: newMember,
+        },
+        updatedAt: serverTimestamp(),
+      });
     });
 
     // Sync memberIds across existing group expenses, settlements, and activities
     const [expSnap, stlSnap, actSnap] = await Promise.all([
       getDocs(
         query(
-          collection(requireDb(), 'expenses'),
+          collection(firestore, 'expenses'),
           where('groupId', '==', params.group.id),
           where('memberIds', 'array-contains', params.actor.uid)
         )
       ),
       getDocs(
         query(
-          collection(requireDb(), 'settlements'),
+          collection(firestore, 'settlements'),
           where('groupId', '==', params.group.id),
           where('memberIds', 'array-contains', params.actor.uid)
         )
       ),
       getDocs(
         query(
-          collection(requireDb(), 'activities'),
+          collection(firestore, 'activities'),
           where('groupId', '==', params.group.id),
           where('memberIds', 'array-contains', params.actor.uid)
         )
@@ -338,36 +415,51 @@ export async function addMemberToGroup(params: {
     stlSnap.forEach((d) => allRefs.push({ ref: d.ref, hasUpdatedAt: true }));
     actSnap.forEach((d) => allRefs.push({ ref: d.ref, hasUpdatedAt: false }));
 
-    for (let i = 0; i < allRefs.length; i += 400) {
-      const batch = writeBatch(requireDb());
-      const chunk = allRefs.slice(i, i + 400);
-      for (const item of chunk) {
-        if (item.hasUpdatedAt) {
-          batch.update(item.ref, {
-            memberIds: nextMemberIds,
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          batch.update(item.ref, {
-            memberIds: nextMemberIds,
-          });
+    const activity = buildActivityPayload({
+      groupId: params.group.id,
+      memberIds: nextMemberIds,
+      actorId: params.actor.uid,
+      actorName: params.actor.name,
+      type: 'member_added',
+      summary: `Added ${newMember.name} (${newMember.email}) to ${params.group.name}`,
+      relatedId: found.uid,
+    });
+
+    if (allRefs.length === 0) {
+      await setDoc(doc(firestore, 'activities', activity.id), activity.data);
+    } else {
+      for (let i = 0; i < allRefs.length; i += 399) {
+        const batch = writeBatch(firestore);
+        const chunk = allRefs.slice(i, i + 399);
+        for (const item of chunk) {
+          if (item.hasUpdatedAt) {
+            batch.update(item.ref, {
+              memberIds: nextMemberIds,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            batch.update(item.ref, {
+              memberIds: nextMemberIds,
+            });
+          }
         }
+        if (i + 399 >= allRefs.length) {
+          batch.set(doc(firestore, 'activities', activity.id), activity.data);
+        }
+        await batch.commit();
       }
-      await batch.commit();
     }
   } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('already a member') ||
+        error.message.includes('maximum of 50 members') ||
+        error.message.includes('no longer exists'))
+    ) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, `groups/${params.group.id}`);
   }
-
-  await logActivity({
-    groupId: params.group.id,
-    memberIds: nextMemberIds,
-    actorId: params.actor.uid,
-    actorName: params.actor.name,
-    type: 'member_added',
-    summary: `Added ${newMember.name} (${newMember.email}) to ${params.group.name}`,
-    relatedId: found.uid,
-  });
 
   return newMember;
 }
@@ -386,47 +478,58 @@ export async function createExpense(params: {
   receiptMeta?: ReceiptMeta;
   actor: UserProfile;
 }): Promise<string> {
+  const firestore = requireDb();
   const expenseId = generateId('exp');
   const path = `expenses/${expenseId}`;
 
-  const payload: Record<string, unknown> = {
-    id: expenseId,
-    groupId: params.group.id,
-    memberIds: params.group.memberIds,
-    title: clampString(params.title, MAX_TITLE_LENGTH),
-    description: clampString(params.description, MAX_DESCRIPTION_LENGTH),
-    category: clampString(params.category, 60),
-    currency: params.group.currency,
-    amountMinor: Math.trunc(params.amountMinor),
-    paidBy: params.paidBy,
-    splitMethod: params.splitMethod,
-    participantIds: params.participantIds,
-    splits: params.splits,
-    expenseDate: params.expenseDate,
-    createdBy: params.actor.uid,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  if (params.receiptMeta) {
-    payload.receiptMeta = params.receiptMeta;
-  }
-
   try {
-    await setDoc(doc(requireDb(), 'expenses', expenseId), payload);
+    const freshGroup = await fetchFreshGroup(params.group.id, params.group);
+    const uniqueParticipants = Array.from(new Set(params.participantIds));
+    const alignedSplits: Record<string, number> = {};
+    for (const uid of uniqueParticipants) {
+      alignedSplits[uid] = Math.trunc(params.splits[uid] ?? 0);
+    }
+
+    const payload: Record<string, unknown> = {
+      id: expenseId,
+      groupId: freshGroup.id,
+      memberIds: freshGroup.memberIds,
+      title: clampString(params.title, MAX_TITLE_LENGTH),
+      description: clampString(params.description, MAX_DESCRIPTION_LENGTH),
+      category: clampString(params.category, 60),
+      currency: freshGroup.currency,
+      amountMinor: Math.trunc(params.amountMinor),
+      paidBy: params.paidBy,
+      splitMethod: params.splitMethod,
+      participantIds: uniqueParticipants,
+      splits: alignedSplits,
+      expenseDate: params.expenseDate,
+      createdBy: params.actor.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    if (params.receiptMeta) {
+      payload.receiptMeta = params.receiptMeta;
+    }
+
+    const activity = buildActivityPayload({
+      groupId: freshGroup.id,
+      memberIds: freshGroup.memberIds,
+      actorId: params.actor.uid,
+      actorName: params.actor.name,
+      type: 'expense_created',
+      summary: `Recorded "${clampString(params.title, 80)}" (${freshGroup.currency} ${(params.amountMinor / 100).toFixed(2)})`,
+      relatedId: expenseId,
+    });
+
+    const batch = writeBatch(firestore);
+    batch.set(doc(firestore, 'expenses', expenseId), payload);
+    batch.set(doc(firestore, 'activities', activity.id), activity.data);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
-
-  await logActivity({
-    groupId: params.group.id,
-    memberIds: params.group.memberIds,
-    actorId: params.actor.uid,
-    actorName: params.actor.name,
-    type: 'expense_created',
-    summary: `Recorded "${clampString(params.title, 80)}" (${params.group.currency} ${(params.amountMinor / 100).toFixed(2)})`,
-    relatedId: expenseId,
-  });
 
   return expenseId;
 }
@@ -436,22 +539,28 @@ export async function deleteExpense(params: {
   group: Group;
   actor: UserProfile;
 }): Promise<void> {
+  const firestore = requireDb();
   const path = `expenses/${params.expense.id}`;
+
   try {
-    await deleteDoc(doc(requireDb(), 'expenses', params.expense.id));
+    const freshGroup = await fetchFreshGroup(params.group.id, params.group);
+    const activity = buildActivityPayload({
+      groupId: freshGroup.id,
+      memberIds: freshGroup.memberIds,
+      actorId: params.actor.uid,
+      actorName: params.actor.name,
+      type: 'expense_deleted',
+      summary: `Deleted expense "${clampString(params.expense.title, 80)}"`,
+      relatedId: params.expense.id,
+    });
+
+    const batch = writeBatch(firestore);
+    batch.delete(doc(firestore, 'expenses', params.expense.id));
+    batch.set(doc(firestore, 'activities', activity.id), activity.data);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
-
-  await logActivity({
-    groupId: params.group.id,
-    memberIds: params.group.memberIds,
-    actorId: params.actor.uid,
-    actorName: params.actor.name,
-    type: 'expense_deleted',
-    summary: `Deleted expense "${clampString(params.expense.title, 80)}"`,
-    relatedId: params.expense.id,
-  });
 }
 
 export async function recordSettlement(params: {
@@ -464,19 +573,38 @@ export async function recordSettlement(params: {
   settledDate?: string;
   actor: UserProfile;
 }): Promise<string> {
+  const firestore = requireDb();
   const settlementId = generateId('stl');
   const path = `settlements/${settlementId}`;
   const dateStr = params.settledDate || getTodayIsoDate();
 
   try {
-    await setDoc(doc(requireDb(), 'settlements', settlementId), {
+    const freshGroup = await fetchFreshGroup(params.group.id, params.group);
+    const fromName = freshGroup.members[params.fromUserId]?.name || 'Member';
+    const toName = freshGroup.members[params.toUserId]?.name || 'Member';
+
+    const activity = buildActivityPayload({
+      groupId: freshGroup.id,
+      memberIds: freshGroup.memberIds,
+      actorId: params.actor.uid,
+      actorName: params.actor.name,
+      type: params.status === 'paid' ? 'settlement_marked_paid' : 'settlement_recorded',
+      summary:
+        params.status === 'paid'
+          ? `Marked settlement paid: ${fromName} -> ${toName} (${freshGroup.currency} ${(params.amountMinor / 100).toFixed(2)})`
+          : `Recorded pending settlement: ${fromName} -> ${toName} (${freshGroup.currency} ${(params.amountMinor / 100).toFixed(2)})`,
+      relatedId: settlementId,
+    });
+
+    const batch = writeBatch(firestore);
+    batch.set(doc(firestore, 'settlements', settlementId), {
       id: settlementId,
-      groupId: params.group.id,
-      memberIds: params.group.memberIds,
+      groupId: freshGroup.id,
+      memberIds: freshGroup.memberIds,
       fromUserId: params.fromUserId,
       toUserId: params.toUserId,
       amountMinor: Math.trunc(params.amountMinor),
-      currency: params.group.currency,
+      currency: freshGroup.currency,
       status: params.status,
       note: clampString(params.note, MAX_NOTE_LENGTH),
       settledDate: dateStr,
@@ -484,24 +612,11 @@ export async function recordSettlement(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    batch.set(doc(firestore, 'activities', activity.id), activity.data);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
-
-  const fromName = params.group.members[params.fromUserId]?.name || 'Member';
-  const toName = params.group.members[params.toUserId]?.name || 'Member';
-  await logActivity({
-    groupId: params.group.id,
-    memberIds: params.group.memberIds,
-    actorId: params.actor.uid,
-    actorName: params.actor.name,
-    type: params.status === 'paid' ? 'settlement_marked_paid' : 'settlement_recorded',
-    summary:
-      params.status === 'paid'
-        ? `Marked settlement paid: ${fromName} -> ${toName} (${params.group.currency} ${(params.amountMinor / 100).toFixed(2)})`
-        : `Recorded pending settlement: ${fromName} -> ${toName} (${params.group.currency} ${(params.amountMinor / 100).toFixed(2)})`,
-    relatedId: settlementId,
-  });
 
   return settlementId;
 }
@@ -512,29 +627,36 @@ export async function markSettlementAsPaid(params: {
   note?: string;
   actor: UserProfile;
 }): Promise<void> {
+  const firestore = requireDb();
   const path = `settlements/${params.settlement.id}`;
+
   try {
-    await updateDoc(doc(requireDb(), 'settlements', params.settlement.id), {
+    const freshGroup = await fetchFreshGroup(params.group.id, params.group);
+    const fromName = freshGroup.members[params.settlement.fromUserId]?.name || 'Member';
+    const toName = freshGroup.members[params.settlement.toUserId]?.name || 'Member';
+
+    const activity = buildActivityPayload({
+      groupId: freshGroup.id,
+      memberIds: freshGroup.memberIds,
+      actorId: params.actor.uid,
+      actorName: params.actor.name,
+      type: 'settlement_marked_paid',
+      summary: `Confirmed settlement paid: ${fromName} -> ${toName} (${freshGroup.currency} ${(params.settlement.amountMinor / 100).toFixed(2)})`,
+      relatedId: params.settlement.id,
+    });
+
+    const batch = writeBatch(firestore);
+    batch.update(doc(firestore, 'settlements', params.settlement.id), {
       status: 'paid',
       settledDate: getTodayIsoDate(),
       note: clampString(params.note ?? params.settlement.note, MAX_NOTE_LENGTH),
       updatedAt: serverTimestamp(),
     });
+    batch.set(doc(firestore, 'activities', activity.id), activity.data);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
-
-  const fromName = params.group.members[params.settlement.fromUserId]?.name || 'Member';
-  const toName = params.group.members[params.settlement.toUserId]?.name || 'Member';
-  await logActivity({
-    groupId: params.group.id,
-    memberIds: params.group.memberIds,
-    actorId: params.actor.uid,
-    actorName: params.actor.name,
-    type: 'settlement_marked_paid',
-    summary: `Confirmed settlement paid: ${fromName} -> ${toName} (${params.group.currency} ${(params.settlement.amountMinor / 100).toFixed(2)})`,
-    relatedId: params.settlement.id,
-  });
 }
 
 export function subscribeUserGroups(
@@ -613,25 +735,32 @@ export function subscribeUserActivities(
   onData: (activities: Activity[]) => void,
   onError?: (err: unknown) => void
 ): Unsubscribe {
+  let cancelled = false;
+  let fallbackUnsub: Unsubscribe | null = null;
+
   const q = query(
     collection(requireDb(), 'activities'),
     where('memberIds', 'array-contains', uid),
-    orderBy('createdAt', 'desc')
+    orderBy('createdAt', 'desc'),
+    limit(250)
   );
-  return onSnapshot(
+
+  const primaryUnsub = onSnapshot(
     q,
     (snap) => {
       const items = snap.docs.map((d) => d.data() as Activity);
       onData(items);
     },
     (error) => {
-      // Fallback if composite index is still building or missing
-      if (error instanceof Error && error.message.includes('index')) {
+      if (cancelled) return;
+      // Fallback if composite index is still building or missing — tracked and cleaned up on unsubscribe
+      const errMsg = error instanceof Error ? error.message.toLowerCase() : '';
+      if (errMsg.includes('index')) {
         const fallbackQ = query(
           collection(requireDb(), 'activities'),
           where('memberIds', 'array-contains', uid)
         );
-        return onSnapshot(
+        fallbackUnsub = onSnapshot(
           fallbackQ,
           (snap) => {
             const items = snap.docs.map((d) => d.data() as Activity);
@@ -640,16 +769,25 @@ export function subscribeUserActivities(
               const tb = b.createdAt?.toMillis?.() ?? 0;
               return tb - ta;
             });
-            onData(items);
+            onData(items.slice(0, 250));
           },
           (err2) => {
             if (onError) onError(err2);
           }
         );
+        return;
       }
       if (onError) onError(error);
     }
   );
+
+  return () => {
+    cancelled = true;
+    primaryUnsub();
+    if (fallbackUnsub) {
+      fallbackUnsub();
+    }
+  };
 }
 
 export function subscribeExpenseById(

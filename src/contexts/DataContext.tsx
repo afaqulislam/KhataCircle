@@ -9,6 +9,8 @@ import {
 import type { Activity, Expense, Group, Settlement } from '../types';
 import { useAuth } from './AuthContext';
 
+type StreamKey = 'groups' | 'expenses' | 'settlements' | 'activities';
+
 interface DataContextValue {
   groups: Group[];
   expenses: Expense[];
@@ -20,6 +22,13 @@ interface DataContextValue {
 
 const DataContext = createContext<DataContextValue | null>(null);
 
+const EMPTY_ERRORS: Record<StreamKey, string | null> = {
+  groups: null,
+  expenses: null,
+  settlements: null,
+  activities: null,
+};
+
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const { firebaseUser, loading: authLoading } = useAuth();
   const [groups, setGroups] = useState<Group[]>([]);
@@ -27,7 +36,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dataError, setDataError] = useState<string | null>(null);
+  const [streamErrors, setStreamErrors] = useState<Record<StreamKey, string | null>>(EMPTY_ERRORS);
 
   useEffect(() => {
     if (authLoading) return;
@@ -37,14 +46,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       setSettlements([]);
       setActivities([]);
       setLoading(false);
-      setDataError(null);
+      setStreamErrors(EMPTY_ERRORS);
       return;
     }
 
     setLoading(true);
-    setDataError(null);
+    setStreamErrors(EMPTY_ERRORS);
 
-    let loadedFlags = {
+    const loadedFlags: Record<StreamKey, boolean> = {
       groups: false,
       expenses: false,
       settlements: false,
@@ -62,13 +71,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const handleErr = (err: unknown) => {
-      setDataError(
-        formatUserFacingError(
-          err,
-          'Unable to load your ledger right now. Please refresh or try again shortly.'
-        )
+    const clearStreamError = (key: StreamKey) => {
+      setStreamErrors((prev) => (prev[key] === null ? prev : { ...prev, [key]: null }));
+    };
+
+    const setStreamError = (key: StreamKey, err: unknown) => {
+      const message = formatUserFacingError(
+        err,
+        'Unable to load your ledger right now. Please refresh or try again shortly.'
       );
+      setStreamErrors((prev) => ({ ...prev, [key]: message }));
+      loadedFlags[key] = true;
       setLoading(false);
     };
 
@@ -76,44 +89,44 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       firebaseUser.uid,
       (data) => {
         setGroups(data);
-        setDataError(null);
+        clearStreamError('groups');
         loadedFlags.groups = true;
         checkAllLoaded();
       },
-      handleErr
+      (err) => setStreamError('groups', err)
     );
 
     const unsubExpenses = subscribeUserExpenses(
       firebaseUser.uid,
       (data) => {
         setExpenses(data);
-        setDataError(null);
+        clearStreamError('expenses');
         loadedFlags.expenses = true;
         checkAllLoaded();
       },
-      handleErr
+      (err) => setStreamError('expenses', err)
     );
 
     const unsubSettlements = subscribeUserSettlements(
       firebaseUser.uid,
       (data) => {
         setSettlements(data);
-        setDataError(null);
+        clearStreamError('settlements');
         loadedFlags.settlements = true;
         checkAllLoaded();
       },
-      handleErr
+      (err) => setStreamError('settlements', err)
     );
 
     const unsubActivities = subscribeUserActivities(
       firebaseUser.uid,
       (data) => {
         setActivities(data);
-        setDataError(null);
+        clearStreamError('activities');
         loadedFlags.activities = true;
         checkAllLoaded();
       },
-      handleErr
+      (err) => setStreamError('activities', err)
     );
 
     return () => {
@@ -123,6 +136,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       unsubActivities();
     };
   }, [firebaseUser, authLoading]);
+
+  const dataError =
+    streamErrors.groups ||
+    streamErrors.expenses ||
+    streamErrors.settlements ||
+    streamErrors.activities ||
+    null;
 
   return (
     <DataContext.Provider

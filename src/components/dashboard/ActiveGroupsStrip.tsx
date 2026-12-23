@@ -26,7 +26,7 @@ export function ActiveGroupsStrip({
           to="/groups"
           className="text-[14px] leading-[1.5] font-semibold text-woday-ink hover:text-woday-muted-dark hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark transition-colors duration-200 ease-in-out"
         >
-          Manage Groups
+          {groups.length > 3 ? `View all ${groups.length} groups` : 'Manage Groups'}
         </Link>
       </div>
 

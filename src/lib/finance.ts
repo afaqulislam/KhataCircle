@@ -7,12 +7,25 @@ import type {
 } from '../types';
 
 /**
- * Parses a decimal major-unit amount (e.g. "1250.50") into exact integer minor units
- * (e.g. 125050 paisa/cents) without using floating-point multiplication.
+ * Parses a decimal major-unit amount (e.g. "1250.50" or "1,250.50") into exact
+ * integer minor units (e.g. 125050 paisa/cents) without floating-point math.
  */
 export function parseMajorToMinor(raw: string | number): number | null {
-  const str = typeof raw === 'number' ? raw.toFixed(2) : raw.trim();
+  let str: string;
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0) return null;
+    str = raw.toFixed(2);
+  } else {
+    str = raw.trim();
+  }
   if (!str) return null;
+
+  // Reject malformed comma grouping while allowing valid thousands separators like "1,250.50"
+  if (str.includes(',')) {
+    if (!/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(str)) return null;
+    str = str.replace(/,/g, '');
+  }
+
   if (!/^\d+(\.\d{1,2})?$/.test(str)) return null;
 
   const [wholePart, fracPart = ''] = str.split('.');
@@ -62,15 +75,26 @@ export function formatMinorCurrency(
   return `${prefix}${currency} ${formattedWhole}.${frac}`;
 }
 
+function hashSeed(seed: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 /**
  * Deterministically divides an integer totalMinor among participantIds.
  * Sorts participantIds so remainder distribution is deterministic regardless of UI selection order.
- * Remainder minor units (0..n-1) are assigned +1 each to the first `remainder` sorted participants.
+ * When `rotationSeed` is provided, rotates the remainder offset so no single UID
+ * consistently absorbs extra minor units across repeated bills.
  * Invariant: sum(splits) === totalMinor.
  */
 export function computeEqualSplits(
   totalMinor: number,
-  participantIds: string[]
+  participantIds: string[],
+  rotationSeed?: string
 ): Record<string, number> {
   const uniqueSorted = Array.from(new Set(participantIds)).sort();
   if (uniqueSorted.length === 0) {
@@ -83,10 +107,12 @@ export function computeEqualSplits(
   const count = uniqueSorted.length;
   const baseShare = Math.floor(totalMinor / count);
   const remainder = totalMinor % count;
+  const offset = rotationSeed ? hashSeed(rotationSeed) % count : 0;
 
   const splits: Record<string, number> = {};
   for (let i = 0; i < count; i += 1) {
-    splits[uniqueSorted[i]] = baseShare + (i < remainder ? 1 : 0);
+    const uid = uniqueSorted[(i + offset) % count];
+    splits[uid] = baseShare + (i < remainder ? 1 : 0);
   }
   return splits;
 }
@@ -107,7 +133,8 @@ export function validateCustomSplits(
       error: 'Total amount must be greater than zero.',
     };
   }
-  if (participantIds.length === 0) {
+  const uniqueParticipants = Array.from(new Set(participantIds));
+  if (uniqueParticipants.length === 0) {
     return {
       valid: false,
       sumMinor: 0,
@@ -117,7 +144,7 @@ export function validateCustomSplits(
   }
 
   let sumMinor = 0;
-  for (const uid of participantIds) {
+  for (const uid of uniqueParticipants) {
     const val = splits[uid];
     if (typeof val !== 'number' || !Number.isInteger(val) || val < 0) {
       return {
@@ -146,7 +173,7 @@ export function validateCustomSplits(
 /**
  * Calculates per-member financial summary and net balance in integer minor units.
  * Net Balance = Total Paid - Total Share + Paid Settlements Outgoing - Paid Settlements Incoming.
- * Invariant: sum of all member netBalanceMinor values strictly equals 0.
+ * Invariant: sum of all member netBalanceMinor values strictly equals 0 when all expenses conserve value.
  */
 export function calculateGroupBalances(
   memberIds: string[],
@@ -211,9 +238,11 @@ export function calculateGroupBalances(
 }
 
 /**
- * Simplifies group debts to minimize the number of settlement transfers needed
+ * Simplifies group debts to reduce the number of settlement transfers needed
  * so every member reaches a 0 net balance.
- * Deterministic and integer-exact.
+ * First matches exact-opposite pairs (canceling both in a single transfer),
+ * then matches largest remaining debtor with largest remaining creditor.
+ * Deterministic and integer-exact (bounded by N - 1 transfers).
  */
 export function simplifyGroupDebts(
   balances: Record<string, MemberBalance>
@@ -234,12 +263,33 @@ export function simplifyGroupDebts(
   debtors.sort((a, b) => b.amount - a.amount || a.uid.localeCompare(b.uid));
 
   const suggestions: SuggestedSettlement[] = [];
+
+  // Pass 1: Match exact-opposite debtor/creditor pairs to eliminate 2 balances per transfer
+  for (let di = 0; di < debtors.length; di += 1) {
+    const debtor = debtors[di];
+    if (debtor.amount === 0) continue;
+    const exactIdx = creditors.findIndex((c) => c.amount === debtor.amount);
+    if (exactIdx !== -1) {
+      const creditor = creditors[exactIdx];
+      suggestions.push({
+        fromUserId: debtor.uid,
+        toUserId: creditor.uid,
+        amountMinor: debtor.amount,
+      });
+      debtor.amount = 0;
+      creditor.amount = 0;
+    }
+  }
+
+  // Pass 2: Greedy match remaining debtors and creditors
+  const remDebtors = debtors.filter((d) => d.amount > 0);
+  const remCreditors = creditors.filter((c) => c.amount > 0);
   let i = 0;
   let j = 0;
 
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i];
-    const creditor = creditors[j];
+  while (i < remDebtors.length && j < remCreditors.length) {
+    const debtor = remDebtors[i];
+    const creditor = remCreditors[j];
     const transfer = Math.min(debtor.amount, creditor.amount);
 
     if (transfer > 0) {

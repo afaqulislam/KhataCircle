@@ -1,6 +1,6 @@
 /**
  * Firestore Security Rules Verification Specification
- * Covers the 12 adversarial payloads ("Dirty Dozen") from security_spec.md.
+ * Covers the adversarial payloads from security_spec.md.
  * Run against the Firebase Emulator Suite when testing locally.
  */
 export const DIRTY_DOZEN_CASES = [
@@ -15,5 +15,9 @@ export const DIRTY_DOZEN_CASES = [
   { id: 9, description: 'Oversized title (>160 chars) or invalid document ID', expected: 'PERMISSION_DENIED' },
   { id: 10, description: 'Self-settlement where fromUserId == toUserId', expected: 'PERMISSION_DENIED' },
   { id: 11, description: 'Revert paid settlement to pending or mutate amountMinor', expected: 'PERMISSION_DENIED' },
-  { id: 12, description: 'Mutate or delete immutable activity log entry', expected: 'PERMISSION_DENIED' }
+  { id: 12, description: 'Mutate or delete immutable activity log entry', expected: 'PERMISSION_DENIED' },
+  { id: 13, description: 'Create or overwrite /userDirectory/{otherEmailHash} not matching auth token email SHA-256', expected: 'PERMISSION_DENIED' },
+  { id: 14, description: 'Create expense or settlement with currency differing from parent group currency', expected: 'PERMISSION_DENIED' },
+  { id: 15, description: 'Create expense whose splits map keys do not match participantIds', expected: 'PERMISSION_DENIED' },
+  { id: 16, description: 'Uninvolved third-party member creates a settlement directly in paid status', expected: 'PERMISSION_DENIED' },
 ] as const;

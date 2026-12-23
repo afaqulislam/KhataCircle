@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, ScanLine, Users } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
@@ -40,6 +40,9 @@ export function AddExpensePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const initializedGroupIdRef = useRef<string | null>(null);
+  const initializedCurrencyRef = useRef<string | null>(null);
+
   const selectedGroup = useMemo(
     () => groups.find((g) => g.id === groupId) || groups[0] || null,
     [groups, groupId]
@@ -48,7 +51,38 @@ export function AddExpensePage() {
   useEffect(() => {
     if (!selectedGroup) return;
     if (groupId !== selectedGroup.id) setGroupId(selectedGroup.id);
-    setSelectedParticipants(selectedGroup.memberIds);
+
+    const groupChanged = initializedGroupIdRef.current !== selectedGroup.id;
+    const currencyChanged =
+      initializedCurrencyRef.current !== null &&
+      initializedCurrencyRef.current !== selectedGroup.currency;
+
+    if (groupChanged) {
+      initializedGroupIdRef.current = selectedGroup.id;
+      setSelectedParticipants(selectedGroup.memberIds);
+      setCustomSplitInputs(() => {
+        const next: Record<string, string> = {};
+        for (const uid of selectedGroup.memberIds) next[uid] = '';
+        return next;
+      });
+      if (currencyChanged) {
+        setReceiptMeta(undefined);
+      }
+    } else {
+      // Preserve user's unchecked participants during live snapshot refreshes
+      setSelectedParticipants((prev) => {
+        const stillValid = prev.filter((uid) => selectedGroup.memberIds.includes(uid));
+        return stillValid.length > 0 ? stillValid : selectedGroup.memberIds;
+      });
+      setCustomSplitInputs((prev) => {
+        const next: Record<string, string> = {};
+        for (const uid of selectedGroup.memberIds) next[uid] = prev[uid] ?? '';
+        return next;
+      });
+    }
+
+    initializedCurrencyRef.current = selectedGroup.currency;
+
     if (!paidBy || !selectedGroup.memberIds.includes(paidBy)) {
       setPaidBy(
         profile && selectedGroup.memberIds.includes(profile.uid)
@@ -56,22 +90,22 @@ export function AddExpensePage() {
           : selectedGroup.memberIds[0]
       );
     }
-    setCustomSplitInputs((prev) => {
-      const next: Record<string, string> = {};
-      for (const uid of selectedGroup.memberIds) next[uid] = prev[uid] ?? '';
-      return next;
-    });
-  }, [selectedGroup, profile]);
+  }, [selectedGroup, profile, groupId, paidBy]);
+
+  const rotationSeed = useMemo(
+    () => `${expenseDate}:${title.trim().toLowerCase()}`,
+    [expenseDate, title]
+  );
 
   const totalMinor = useMemo(() => parseMajorToMinor(amountInput), [amountInput]);
   const equalSplitsPreview = useMemo(() => {
     if (!totalMinor || totalMinor <= 0 || selectedParticipants.length === 0) return null;
     try {
-      return computeEqualSplits(totalMinor, selectedParticipants);
+      return computeEqualSplits(totalMinor, selectedParticipants, rotationSeed);
     } catch {
       return null;
     }
-  }, [totalMinor, selectedParticipants]);
+  }, [totalMinor, selectedParticipants, rotationSeed]);
 
   const customSplitsMinor = useMemo(() => {
     const map: Record<string, number> = {};
@@ -93,6 +127,13 @@ export function AddExpensePage() {
     return validateCustomSplits(totalMinor, customSplitsMinor, selectedParticipants);
   }, [totalMinor, customSplitsMinor, selectedParticipants]);
 
+  const receiptCurrencyMismatch = Boolean(
+    receiptMeta?.scannedWithAi &&
+      selectedGroup &&
+      receiptMeta.currency &&
+      receiptMeta.currency.toUpperCase() !== selectedGroup.currency.toUpperCase()
+  );
+
   const handleApplyScannedReceipt = (verified: {
     title: string;
     amount: string;
@@ -112,7 +153,7 @@ export function AddExpensePage() {
       merchantName: verified.merchantName,
       receiptDate: verified.date,
       totalMinor: parseMajorToMinor(verified.amount) ?? 0,
-      currency: verified.currency || selectedGroup?.currency || 'PKR',
+      currency: verified.currency.trim().toUpperCase() || selectedGroup?.currency || 'PKR',
       itemsCount: verified.itemsCount,
       scannedWithAi: true,
     });
@@ -134,7 +175,7 @@ export function AddExpensePage() {
 
     let finalSplits: Record<string, number>;
     if (splitMethod === 'equal') {
-      finalSplits = computeEqualSplits(totalMinor, selectedParticipants);
+      finalSplits = computeEqualSplits(totalMinor, selectedParticipants, rotationSeed);
     } else {
       if (!customValidation.valid) {
         return setError(customValidation.error || 'Custom split amounts must add up to the total.');
@@ -230,6 +271,20 @@ export function AddExpensePage() {
               </span>
             )}
           </div>
+
+          {receiptCurrencyMismatch && receiptMeta && (
+            <div
+              role="status"
+              className="mb-6 p-4 rounded-[20px] bg-woday-light border border-woday-ink flex items-start gap-3 text-sm text-woday-ink"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <span>
+                The scanned receipt is in <strong>{receiptMeta.currency}</strong>, while this group
+                tracks expenses in <strong>{selectedGroup.currency}</strong>. Convert the amount to{' '}
+                {selectedGroup.currency} or switch groups before saving.
+              </span>
+            </div>
+          )}
 
           {error && (
             <div

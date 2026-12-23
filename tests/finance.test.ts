@@ -11,14 +11,21 @@ import {
 } from '../src/lib/finance.ts';
 import type { Expense, Settlement } from '../src/types/index.ts';
 
-test('parseMajorToMinor parses exact decimal strings without floating-point error', () => {
+test('parseMajorToMinor parses exact decimal and comma-grouped strings without floating-point error', () => {
   assert.equal(parseMajorToMinor('19.99'), 1999);
   assert.equal(parseMajorToMinor('1250.5'), 125050);
+  assert.equal(parseMajorToMinor('1,250.50'), 125050);
+  assert.equal(parseMajorToMinor('1,000,000'), 100000000);
   assert.equal(parseMajorToMinor('1000'), 100000);
   assert.equal(parseMajorToMinor('0.01'), 1);
+  assert.equal(parseMajorToMinor('1,2'), null);
+  assert.equal(parseMajorToMinor('12,34.50'), null);
   assert.equal(parseMajorToMinor('-10.00'), null);
   assert.equal(parseMajorToMinor('12.345'), null);
   assert.equal(parseMajorToMinor('abc'), null);
+  assert.equal(parseMajorToMinor(Number.NaN), null);
+  assert.equal(parseMajorToMinor(Number.POSITIVE_INFINITY), null);
+  assert.equal(parseMajorToMinor(Number.NEGATIVE_INFINITY), null);
 });
 
 test('computeEqualSplits distributes remainder deterministically and sums exactly', () => {
@@ -26,18 +33,71 @@ test('computeEqualSplits distributes remainder deterministically and sums exactl
   assert.equal(splits.u1, 334);
   assert.equal(splits.u2, 333);
   assert.equal(splits.u3, 333);
-  const sum = Object.values(splits).reduce((a, b) => a + b, 0);
-  assert.equal(sum, 1000);
+  assert.equal(
+    Object.values(splits).reduce((a, b) => a + b, 0),
+    1000
+  );
+
+  // Smallest positive amount across 3 members
+  const pennySplits = computeEqualSplits(1, ['u1', 'u2', 'u3']);
+  assert.equal(
+    Object.values(pennySplits).reduce((a, b) => a + b, 0),
+    1
+  );
+  assert.deepEqual(Object.values(pennySplits).sort(), [0, 0, 1]);
+
+  // Duplicate participantIds are deduplicated
+  const deduped = computeEqualSplits(1000, ['u1', 'u1', 'u2']);
+  assert.deepEqual(deduped, { u1: 500, u2: 500 });
 });
 
-test('validateCustomSplits enforces exact integer total match', () => {
+test('computeEqualSplits rotates remainder fairly and deterministically with rotationSeed', () => {
+  const members = ['u1', 'u2', 'u3'];
+  const firstRun = computeEqualSplits(100, members, '2026-11-20:milk');
+  const repeatRun = computeEqualSplits(100, members, '2026-11-20:milk');
+  assert.deepEqual(firstRun, repeatRun);
+
+  const recipients = new Set<string>();
+  for (let i = 0; i < 20; i += 1) {
+    const splits = computeEqualSplits(1, members, `2026-11-${String(i + 1).padStart(2, '0')}:bill-${i}`);
+    assert.equal(
+      Object.values(splits).reduce((a, b) => a + b, 0),
+      1
+    );
+    const extraUid = Object.entries(splits).find(([, v]) => v === 1)?.[0];
+    if (extraUid) recipients.add(extraUid);
+  }
+  assert.equal(recipients.size, 3);
+});
+
+test('validateCustomSplits enforces exact integer total match and deduplicates participants', () => {
   const ok = validateCustomSplits(1500, { u1: 1000, u2: 500 }, ['u1', 'u2']);
   assert.equal(ok.valid, true);
   assert.equal(ok.diffMinor, 0);
 
+  const deduped = validateCustomSplits(1500, { u1: 1000, u2: 500 }, ['u1', 'u1', 'u2']);
+  assert.equal(deduped.valid, true);
+  assert.equal(deduped.sumMinor, 1500);
+
   const mismatch = validateCustomSplits(1500, { u1: 1000, u2: 400 }, ['u1', 'u2']);
   assert.equal(mismatch.valid, false);
   assert.equal(mismatch.diffMinor, 100);
+});
+
+test('simplifyGroupDebts cancels exact-opposite pairs before greedy matching', () => {
+  const balances = {
+    a: { uid: 'a', totalPaidMinor: 0, totalShareMinor: 0, settledPaidMinor: 0, settledReceivedMinor: 0, netBalanceMinor: 1000 },
+    b: { uid: 'b', totalPaidMinor: 0, totalShareMinor: 0, settledPaidMinor: 0, settledReceivedMinor: 0, netBalanceMinor: 700 },
+    c: { uid: 'c', totalPaidMinor: 0, totalShareMinor: 0, settledPaidMinor: 0, settledReceivedMinor: 0, netBalanceMinor: -700 },
+    d: { uid: 'd', totalPaidMinor: 0, totalShareMinor: 0, settledPaidMinor: 0, settledReceivedMinor: 0, netBalanceMinor: -1000 },
+  };
+  assert.equal(verifyZeroSumInvariant(balances), true);
+  const transfers = simplifyGroupDebts(balances);
+  assert.equal(transfers.length, 2);
+  assert.deepEqual(transfers, [
+    { fromUserId: 'd', toUserId: 'a', amountMinor: 1000 },
+    { fromUserId: 'c', toUserId: 'b', amountMinor: 700 },
+  ]);
 });
 
 test('calculateGroupBalances and simplifyGroupDebts reconcile to zero across multi-expense and settlement scenarios', () => {
