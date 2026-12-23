@@ -20,6 +20,10 @@ An auditable shared-expense ledger for university students, hostel residents, ro
 </p>
 
 <p>
+  <img src="https://img.shields.io/badge/Build_City_Hackathon-GDG_on_Campus_COMSATS_Lahore-BFF010?style=flat-square&logo=google&logoColor=000000&labelColor=111010" alt="Build City Hackathon - GDG on Campus COMSATS Lahore" />
+</p>
+
+<p>
   <img src="https://img.shields.io/badge/React-19-111010?style=flat-square&logo=react&logoColor=BFF010" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7-111010?style=flat-square&logo=typescript&logoColor=BFF010" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-v4-111010?style=flat-square&logo=tailwindcss&logoColor=BFF010" alt="Tailwind CSS v4" />
@@ -29,7 +33,8 @@ An auditable shared-expense ledger for university students, hostel residents, ro
 </p>
 
 <p>
-  <a href="#why-khatacircle">Why KhataCircle</a> &middot;
+  <a href="#the-problem">The Problem</a> &middot;
+  <a href="#our-solution">Our Solution</a> &middot;
   <a href="#core-features">Core Features</a> &middot;
   <a href="#how-it-works">How It Works</a> &middot;
   <a href="#tech-stack">Tech Stack</a> &middot;
@@ -41,16 +46,30 @@ An auditable shared-expense ledger for university students, hostel residents, ro
 
 ---
 
-## Why KhataCircle
+> **Built for the Build City Hackathon**, organized by **Google Developer Groups on Campus, COMSATS Lahore**.
 
-Shared living creates everyday accounting friction: groceries, electricity bills, Wi-Fi, and hostel mess dues get scattered across chat threads, paper notes, and manual spreadsheets. Floating-point splits lose paisa or cents, everyone ends up paying everyone back separately, and receipts get lost.
+---
 
-**KhataCircle** replaces guesswork with a single, shared source of truth:
+## The Problem
 
-- **Zero rounding drift** — all currency math runs in integer minor units (paisa / cents).
-- **Fewer transfers** — graph-style debt simplification reduces a tangled web of IOUs into at most `N − 1` payments.
-- **Faster entry, human control** — upload a bill photo to extract merchant, date, total, and line items, then verify every field before saving.
-- **Permanent accountability** — atomic Firestore batches commit every expense and settlement together with its audit entry.
+University students, hostel residents, roommates, and small friend groups share everyday costs — groceries, electricity, internet bills, hostel mess dues, and group trips. Today, most groups track these manually in scattered WhatsApp chats, paper notebooks, or quick spreadsheets, which causes four recurring problems:
+
+1. **Fragmented records & lost receipts** — nobody has one clear history of who paid for what, when, or how much each person owes.
+2. **Rounding errors in splits** — dividing amounts like `PKR 1,000` among 3 people with standard floating-point math loses paisa/cents and creates awkward mismatches over time.
+3. **Too many back-and-forth payments** — when everyone pays everyone else separately, settling a single month takes a messy web of transfers instead of a few simple ones.
+4. **Slow manual data entry & disputes** — typing long receipts by hand leads to mistakes, and editing past records without an audit trail breaks trust inside the group.
+
+---
+
+## Our Solution
+
+**KhataCircle** turns chaotic group expense tracking into one transparent, auditable, shared ledger:
+
+- **One shared source of truth** — every group tracks its own currency (`PKR`, `USD`, `GBP`, `EUR`, `AED`, `SAR`), members, expenses, pending/paid settlements, and activity log in real time.
+- **Exact integer minor-unit math** — all money is stored and split in integer minor units (paisa / cents) with deterministic remainder rotation so balances always reconcile to zero with **zero rounding drift**.
+- **Minimum-transfer settlements** — exact-opposite debt cancellation followed by greedy debtor/creditor matching collapses messy group IOUs into at most `N − 1` clear payments, with duplicate-pending warnings and permanent paid audit entries.
+- **Human-verified AI receipt scanning** — upload a receipt photo to extract merchant, date, total, currency, and line items through server-side Gemini extraction (with client compression, magic-byte validation, anti-bot rate limits, and duplicate-image caching). Users always review and confirm extracted details before anything is saved.
+- **Atomic accountability** — Firestore `writeBatch` / `runTransaction` writes commit every expense and settlement together with its immutable activity log entry, keeping balances accurate even across offline reconnects.
 
 ---
 
@@ -234,7 +253,7 @@ npx eslint firestore.rules                                                      
 
 <img src="./public/favicon.svg" alt="KhataCircle" width="28" height="28" />
 
-**KhataCircle** — Built for transparent shared living.
+**KhataCircle** — Built for transparent shared living at the **Build City Hackathon** (Google Developer Groups on Campus, COMSATS Lahore).
 
 [Live App](https://khata-circle-aui.vercel.app/) &middot; [GitHub Repository](https://github.com/afaqulislam/KhataCircle) &middot; [Security Spec](./security_spec.md)
 
