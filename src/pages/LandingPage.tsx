@@ -556,22 +556,23 @@ export function LandingPage() {
                       {guide.title}
                     </h3>
 
-                    <div className="flex flex-col items-center w-full py-2">
+                    <div className="isolate flex flex-col items-center w-full py-2">
                       <div
-                        className={`kc-book relative w-[170px] h-[225px] bg-gradient-to-br ${guide.coverColor} border border-hairline-hot/60 p-5 flex flex-col justify-between overflow-hidden`}
+                        className={`kc-book relative z-[2] w-[170px] h-[225px] bg-gradient-to-br ${guide.coverColor} border border-hairline-hot/60 p-5 flex flex-col justify-between overflow-hidden`}
                       >
                         <div className="absolute inset-y-0 left-0 w-2.5 bg-black/50" />
-                        <span className="text-[10px] font-bold tracking-[0.08em] uppercase text-lime pl-2">
+                        <span className="relative z-10 text-[10px] font-bold tracking-[0.08em] uppercase text-lime pl-2">
                           {guide.coverTag}
                         </span>
-                        <p className="text-[17px] leading-[1.2] font-semibold text-ink font-display pl-2">
+                        <p className="relative z-10 text-[17px] leading-[1.2] font-semibold text-ink font-display pl-2">
                           {guide.coverHeading}
                         </p>
-                        <span className="text-[11px] font-medium text-muted pl-2">
+                        <span className="relative z-10 text-[11px] font-medium text-muted pl-2">
                           KhataCircle · {guide.spine}
                         </span>
                       </div>
                       <div
+                        aria-hidden="true"
                         className={`kc-platter ${guide.lightPlatter ? 'kc-platter-light' : ''}`}
                       />
                     </div>

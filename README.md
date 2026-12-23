@@ -1,33 +1,88 @@
+<div align="center">
+
+<a href="https://khata-circle-aui.vercel.app/">
+  <img src="./public/favicon.svg" alt="KhataCircle Logo" width="84" height="84" />
+</a>
+
 # KhataCircle
 
 **Split Expenses. Settle Smarter.**
 
-KhataCircle is a shared expense management and smart settlement web application built for university students, hostel residents, roommates, and friend groups. It replaces scattered chat threads and manual spreadsheets with an auditable group ledger, integer minor-unit accounting, minimum-transfer debt simplification, and server-verified AI receipt scanning.
+An auditable shared-expense ledger for university students, hostel residents, roommates, and friend groups — engineered with integer minor-unit math, minimum-transfer debt simplification, and human-verified AI receipt scanning.
+
+<p>
+  <a href="https://khata-circle-aui.vercel.app/">
+    <img src="https://img.shields.io/badge/Live_Demo-khata--circle--aui.vercel.app-BFF010?style=for-the-badge&logo=vercel&logoColor=000000&labelColor=0A0A0A" alt="Live Demo" />
+  </a>
+  <a href="https://github.com/afaqulislam/KhataCircle">
+    <img src="https://img.shields.io/badge/Repository-GitHub-FFFFFF?style=for-the-badge&logo=github&logoColor=FFFFFF&labelColor=0A0A0A" alt="GitHub Repository" />
+  </a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/React-19-111010?style=flat-square&logo=react&logoColor=BFF010" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-7-111010?style=flat-square&logo=typescript&logoColor=BFF010" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-v4-111010?style=flat-square&logo=tailwindcss&logoColor=BFF010" alt="Tailwind CSS v4" />
+  <img src="https://img.shields.io/badge/Firebase-Auth_%26_Firestore-111010?style=flat-square&logo=firebase&logoColor=BFF010" alt="Firebase" />
+  <img src="https://img.shields.io/badge/Gemini-Receipt_Vision-111010?style=flat-square&logo=googlegemini&logoColor=BFF010" alt="Gemini" />
+  <img src="https://img.shields.io/badge/Node.js-22.x-111010?style=flat-square&logo=nodedotjs&logoColor=BFF010" alt="Node.js 22.x" />
+</p>
+
+<p>
+  <a href="#why-khatacircle">Why KhataCircle</a> &middot;
+  <a href="#core-features">Core Features</a> &middot;
+  <a href="#how-it-works">How It Works</a> &middot;
+  <a href="#tech-stack">Tech Stack</a> &middot;
+  <a href="#local-development">Local Setup</a> &middot;
+  <a href="#deployment">Deployment</a>
+</p>
+
+</div>
 
 ---
 
-## Key Capabilities
+## Why KhataCircle
 
-- **Exact Minor-Unit Financial Math across 6 Currencies (`PKR`, `USD`, `GBP`, `EUR`, `AED`, `SAR`)**
-  - Converts major currency strings (including comma thousands separators like `1,250.50`) into integer minor units (paisa / cents) to eliminate floating-point rounding drift.
-  - Supports **Equal Splits** (with deterministic remainder rotation across bills so extra minor units do not always land on the first member) and **Custom Splits** (deduplicated participants with exact sum validation).
-- **Minimum-Transfer Debt Simplification**
-  - Computes net member balances across expenses and paid settlements, uses exact-opposite pair matching followed by greedy matching to minimize transfers (`<= N - 1`), and warns when a pending settlement already exists for the same pair.
-  - Supports **Pending** and **Paid** settlements with atomic audit logging. Paid settlements are locked as permanent audit entries.
-- **Atomic Firestore Ledger Operations & Offline Resilience**
-  - Primary writes (group creation, expense creation/deletion, settlement recording/confirmation) commit together with their audit activity logs using Firestore `writeBatch` / `runTransaction`.
-  - Enables multi-tab persistent local caching (`persistentLocalCache` + `persistentMultipleTabManager`) with graceful fallback to memory cache and automatic profile sync retry when returning online.
-- **AI Receipt Scanning with Client Compression & Human Review**
-  - Supports `JPG`, `PNG`, `WebP`, and `HEIC`/`HEIF` photos up to 10 MB, automatically resizing/compressing on the client to keep uploads safely under serverless request body limits (`~3 MB` binary / `~4.5 MB` JSON).
-  - Validates image magic bytes, enforces per-attempt model timeouts with fallback (`gemini-4-hydrogen` -> `gemini-3.1-flash-lite`), verifies calendar dates, warns on currency mismatches against the target group, and requires user confirmation before saving.
-- **Authentication, Analytics & Unified Ledger History**
-  - Supports Google Sign-In, Email/Password sign-up/sign-in, and inline **Password Reset** emails via Firebase Authentication.
-  - Visualizes category breakdowns and expense timelines alongside a currency-consistent dashboard feed and timezone-accurate local-date history log.
-- **Privacy & Security Architecture**
-  - Strict `firestore.rules` enforce group membership, `getAfter` atomic creation checks, parent-group currency locking, `splits` key alignment with `participantIds`, anti-squatting email-hash verification (`hashing.sha256` against the auth token email), paid settlement involvement checks, and immutable audit logs.
-  - *Note on Firestore Rules*: Rules cannot iterate arbitrary map values to sum `splits`, so exact total reconciliation is enforced by the client finance engine and covered by unit tests.
-  - Server-side RS256 Firebase ID token verification and per-user rate limiting on `POST /api/receipts/scan`, keeping `GEMINI_API_KEY` strictly off the client.
-  - *Note on Serverless Rate Limiting*: The built-in rate limiter uses an in-memory `Map`, which is scoped per serverless instance on Vercel. For strict global quotas across concurrent instances, back it with a shared store such as Redis or Firestore.
+Shared living creates everyday accounting friction: groceries, electricity bills, Wi-Fi, and hostel mess dues get scattered across chat threads, paper notes, and manual spreadsheets. Floating-point splits lose paisa or cents, everyone ends up paying everyone back separately, and receipts get lost.
+
+**KhataCircle** replaces guesswork with a single, shared source of truth:
+
+- **Zero rounding drift** — all currency math runs in integer minor units (paisa / cents).
+- **Fewer transfers** — graph-style debt simplification reduces a tangled web of IOUs into at most `N − 1` payments.
+- **Faster entry, human control** — upload a bill photo to extract merchant, date, total, and line items, then verify every field before saving.
+- **Permanent accountability** — atomic Firestore batches commit every expense and settlement together with its audit entry.
+
+---
+
+## Core Features
+
+| Area | What KhataCircle Delivers |
+|---|---|
+| **Exact Minor-Unit Engine** | Supports `PKR`, `USD`, `GBP`, `EUR`, `AED`, and `SAR`. Parses comma-grouped amounts (e.g. `1,250.50`) directly into integer minor units with zero floating-point error. |
+| **Equal & Custom Splits** | **Equal splits** distribute remainders deterministically with a per-bill `rotationSeed` so extra minor units never land on the same person every time. **Custom splits** deduplicate participants and enforce exact total reconciliation. |
+| **Smart Settlement Engine** | Cancels exact-opposite debt pairs before greedy debtor/creditor matching to minimize transfers (`<= N − 1`). Supports **Pending** and **Paid** states, warns against duplicate pending pairs, and locks paid records as immutable audit entries. |
+| **AI Receipt Scanning** | Accepts `JPG`, `PNG`, `WebP`, and `HEIC`/`HEIF` up to 10 MB with client-side resizing/compression (`~3 MB` binary cap). Validates magic bytes server-side, extracts structured fields via Gemini (`gemini-4-hydrogen` → `gemini-3.1-flash-lite` fallback), flags calendar/currency mismatches, and requires explicit user review. |
+| **Atomic Sync & Offline Resilience** | Commits writes and activity logs together via `writeBatch` / `runTransaction`. Uses Firestore `persistentLocalCache` + `persistentMultipleTabManager` with graceful memory fallback and automatic profile sync retry when reconnecting. |
+| **Analytics & Unified History** | Currency-consistent dashboard KPIs, category breakdowns, interactive daily spending timelines, and a searchable, timezone-accurate local-date history log across expenses, settlements, and audit events. |
+| **Auth & Account Recovery** | Google Sign-In, Email/Password registration and login, and inline password reset via Firebase Authentication. |
+| **Hardened Security Model** | Strict `firestore.rules` enforce membership boundaries, `getAfter` atomic creation checks, parent-group currency locking, `splits` key alignment, anti-squatting email-hash lookup (`hashing.sha256`), and immutable audit logs. |
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A["Expense or Receipt Photo"] --> B{"Input Path"}
+    B -->|Manual Entry| C["Minor-Unit Split Engine"]
+    B -->|Receipt Upload| D["Client Compression<br/>+ POST /api/receipts/scan"]
+    D --> E["RS256 Token Check<br/>& Magic-Byte Validation"]
+    E --> F["Gemini Extraction<br/>+ Human Verification"]
+    F --> C
+    C --> G["Atomic Firestore Batch<br/>(Ledger + Audit Log)"]
+    G --> H["Net Balance Reconciliation<br/>(Zero-Sum Verified)"]
+    H --> I["Minimum-Transfer<br/>Settlement Plan"]
+```
 
 ---
 
@@ -35,42 +90,43 @@ KhataCircle is a shared expense management and smart settlement web application 
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7 |
-| UI & Motion | Lucide Icons, Motion, Inter Display typography |
-| Backend / API | Express (`server.ts`) for local/Node hosting & Vercel Serverless Functions (`api/*`) |
-| Database & Auth | Firebase Authentication & Cloud Firestore |
-| AI Integration | Google Gemini (`@google/genai`) |
-| Verification | Node Test Runner (`tsx --test`), TypeScript (`tsc --noEmit`), ESLint Firestore Security Rules |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7 |
+| **Design System** | Custom dark **Black, Glow, Lime** palette (`#000000` void, `#111010` surfaces, `#BFF010` accent), `Plus Jakarta Sans`, Lucide Icons, Motion |
+| **API & Runtime** | Express (`server.ts`) for local/Node hosting & Vercel Serverless Functions (`api/*`) |
+| **Database & Auth** | Firebase Authentication & Cloud Firestore (multi-tab persistent cache) |
+| **AI Extraction** | Google Gemini via `@google/genai` (strictly server-side) |
+| **Testing & Quality** | Node Test Runner (`tsx --test`), TypeScript (`tsc --noEmit`), ESLint Firestore Security Rules |
 
 ---
 
-## Architecture & Project Structure
+## Project Structure
 
 ```text
 .
 ├── api/                         # Vercel Serverless Function endpoints
 │   ├── health.ts                # GET /api/health
 │   └── receipts/scan.ts         # POST /api/receipts/scan (authenticated)
-├── public/                      # Static public assets (favicon, manifest, robots.txt)
-├── server/                      # Shared server-side modules (used by Express & Vercel)
+├── public/                      # Static assets (favicon.svg, manifest, robots.txt)
+├── server/                      # Shared backend modules (Express & Vercel)
 │   ├── firebaseTokenVerifier.ts # RS256 Firebase ID token verification & rate limiter
 │   └── receiptScanHandler.ts    # Magic-byte validation, timeouts, & Gemini extraction
 ├── src/
-│   ├── components/              # Layout shell, charts, forms, modals, and UI primitives
-│   ├── contexts/                # AuthContext (with offline retry/reset) & DataContext
+│   ├── assets/images/           # Optimized editorial photography assets
+│   ├── components/              # App shell, landing demos, charts, forms, scanner modal, UI primitives
+│   ├── contexts/                # AuthContext (offline retry & reset) & DataContext
 │   ├── hooks/                   # Accessible modal/focus management hooks
 │   ├── lib/                     # Minor-unit finance engine, validation, errors, image compression
 │   ├── pages/                   # Landing, Auth, Dashboard, Groups, Expenses, Settlements, History, Account
 │   ├── services/                # Atomic Firestore CRUD & real-time subscription layer
 │   └── types/                   # Shared TypeScript domain interfaces
 ├── tests/
-│   ├── finance.test.ts          # Unit tests for minor-unit splits, balances, and debt simplification
-│   └── validation.test.ts       # Unit tests for calendar dates, local formatting, email, and currencies
+│   ├── finance.test.ts          # Minor-unit splits, balances, and debt simplification tests
+│   └── validation.test.ts       # Calendar date, local ISO formatting, email, and currency tests
 ├── firestore.rules              # Production Firestore security rules
 ├── firestore.rules.test.ts      # Adversarial security rules specification (16 cases)
-├── security_spec.md             # Security invariants and adversarial payload spec
+├── security_spec.md             # Security invariants & adversarial payload spec
 ├── firebase-blueprint.json      # Firestore schema blueprint
-├── server.ts                    # Express server + Vite middleware entry point
+├── server.ts                    # Express server + Vite dev middleware entry point
 ├── vercel.json                  # Vercel build, SPA routing rewrites, and security headers
 ├── .env.example                 # Environment variable template (no secrets)
 └── firebase-applet-config.example.json
@@ -82,28 +138,25 @@ KhataCircle is a shared expense management and smart settlement web application 
 
 ### 1. Prerequisites
 
-- **Node.js** `>= 20.0.0`
-- A **Firebase** project with **Authentication** (Email/Password and/or Google provider) and **Cloud Firestore** enabled
+- **Node.js** `22.x` (matching `package.json` `engines`)
+- A **Firebase** project with **Authentication** (Email/Password and/or Google) and **Cloud Firestore** enabled
 - A **Gemini API key** for server-side receipt scanning
 
-### 2. Install Dependencies
+### 2. Install & Configure
 
 ```bash
+git clone https://github.com/afaqulislam/KhataCircle.git
+cd KhataCircle
 npm install
-```
-
-### 3. Configure Environment Variables
-
-Copy `.env.example` to `.env` and populate your values:
-
-```bash
 cp .env.example .env
 ```
 
-| Variable | Scope | Description |
+Fill in `.env` using the variables below:
+
+| Variable | Scope | Purpose |
 |---|---|---|
-| `GEMINI_API_KEY` | Server only | Gemini API key for `POST /api/receipts/scan` |
-| `FIREBASE_PROJECT_ID` | Server only | Firebase project ID used to verify incoming ID tokens |
+| `GEMINI_API_KEY` | Server only | Gemini API key used by `POST /api/receipts/scan` |
+| `FIREBASE_PROJECT_ID` | Server only | Firebase project ID for verifying RS256 ID tokens |
 | `APP_URL` | Server only | Base URL of the deployed application |
 | `VITE_FIREBASE_API_KEY` | Client | Firebase Web SDK API key |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Client | Firebase Auth domain (`<project>.firebaseapp.com`) |
@@ -111,64 +164,73 @@ cp .env.example .env
 | `VITE_FIREBASE_STORAGE_BUCKET` | Client | Firebase storage bucket |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Client | Firebase messaging sender ID |
 | `VITE_FIREBASE_APP_ID` | Client | Firebase web app ID |
-| `VITE_FIREBASE_FIRESTORE_DATABASE_ID` | Client | Firestore database ID (use `(default)` for standard projects, or your named database ID if provisioned separately) |
+| `VITE_FIREBASE_FIRESTORE_DATABASE_ID` | Client | Firestore database ID (`(default)` or your named database ID) |
 
-> **Security Note:** `.env*` (except `.env.example`) and `firebase-applet-config.json` are excluded in `.gitignore`. Never commit real API keys or local environment files to Git.
+> **Security:** `.env*` (except `.env.example`) and `firebase-applet-config.json` are ignored by Git. Never prefix server secrets like `GEMINI_API_KEY` with `VITE_`.
 
-### 4. Start the Development Server
+### 3. Run Locally
 
 ```bash
 npm run dev
 ```
 
-The application and API server run together on `http://localhost:3000`.
+The frontend and API server run together at `http://localhost:3000`.
 
 ---
 
 ## Verification & Testing
 
-Run type checking, API type checking, production build, unit tests, and Firestore security rules linting:
+Run the full verification suite before pushing:
 
 ```bash
-npm run lint
-npx tsc -p api/tsconfig.json --noEmit
-npm run build
-npx tsx --test tests/finance.test.ts tests/validation.test.ts
-npx eslint firestore.rules
+npm run lint                                                    # Type-check client & server
+npx tsc -p api/tsconfig.json --noEmit                           # Type-check Vercel API routes
+npm run build                                                   # Production Vite build
+npx tsx --test tests/finance.test.ts tests/validation.test.ts   # Unit tests
+npx eslint firestore.rules                                      # Security rules lint
 ```
 
 ---
 
-## GitHub & Vercel Deployment
+## API Reference
 
-### Push Safely to GitHub
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Health check returning `{ "status": "ok", "service": "KhataCircle" }` |
+| `POST` | `/api/receipts/scan` | `Bearer <Firebase ID Token>` | Verifies token, validates image encoding & magic bytes (`<= ~3.2 MB` binary), enforces rate limiting, and returns structured receipt fields from Gemini with model fallback |
 
-Verify no local `.env` or Firebase config credentials are tracked before pushing:
+---
 
-```bash
-git status
-git commit -m "Release KhataCircle"
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-```
+## Security & Architecture Notes
 
-### Deploy to Vercel
+- **Zero Client Secrets:** `GEMINI_API_KEY` never ships to the browser; all receipt extraction routes through `/api/receipts/scan` after RS256 Firebase ID token verification.
+- **Firestore Rule Limits:** Because Firestore security rules cannot iterate arbitrary map values to sum `splits`, exact total reconciliation is enforced in `src/lib/finance.ts` and verified by unit tests.
+- **Serverless Rate Limiting:** The built-in rate limiter uses an in-memory `Map` scoped per serverless instance on Vercel. For strict global quotas across concurrent instances, back it with a shared store such as Redis or Firestore.
 
-1. Import your GitHub repository in **Vercel** (`Framework Preset: Vite`, `Build Command: npm run build`, `Output Directory: dist` — preconfigured in `vercel.json`).
-2. Add all variables from `.env.example` (`GEMINI_API_KEY`, `FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_*`) under **Vercel -> Project Settings -> Environment Variables**.
-3. If your Firebase project uses a named Firestore database instead of `(default)`, set `VITE_FIREBASE_FIRESTORE_DATABASE_ID` to that exact database ID.
-4. Deploy the project. API routes under `/api/health` and `/api/receipts/scan` automatically deploy as Vercel Serverless Functions, and all client routes resolve through the SPA rewrite in `vercel.json`.
-5. Add your production Vercel domain (e.g. `your-project.vercel.app`) to **Firebase Console -> Authentication -> Settings -> Authorized domains** so Google Sign-In works in production.
-6. Deploy updated `firestore.rules` to your Firebase project so server rules match the application:
+---
+
+## Deployment
+
+### Vercel
+
+1. Import the repository into **Vercel** (`Framework Preset: Vite`, `Build Command: npm run build`, `Output Directory: dist` — preconfigured in `vercel.json`).
+2. Add all variables from `.env.example` under **Project Settings → Environment Variables**.
+3. If your project uses a named Firestore database instead of `(default)`, set `VITE_FIREBASE_FIRESTORE_DATABASE_ID` to that exact ID.
+4. Deploy — `/api/health` and `/api/receipts/scan` automatically deploy as serverless functions, and client routes resolve via the SPA rewrite in `vercel.json`.
+5. Add your production domain to **Firebase Console → Authentication → Settings → Authorized domains** for Google Sign-In.
+6. Push updated Firestore rules to match the application:
    ```bash
    firebase deploy --only firestore:rules
    ```
 
 ---
 
-## API Endpoints
+<div align="center">
 
-| Method | Endpoint | Auth Required | Description |
-|---|---|---|---|
-| `GET` | `/api/health` | No | Service health check returning `{ "status": "ok", "service": "KhataCircle" }` |
-| `POST` | `/api/receipts/scan` | Yes (`Bearer <Firebase ID Token>`) | Validates image encoding & magic bytes (`<= ~3.2 MB` decoded binary to stay under Vercel's `~4.5 MB` JSON cap), enforces per-instance rate limiting, and extracts structured receipt fields via Gemini with fallback |
+<img src="./public/favicon.svg" alt="KhataCircle" width="28" height="28" />
+
+**KhataCircle** — Built for transparent shared living.
+
+[Live App](https://khata-circle-aui.vercel.app/) &middot; [GitHub Repository](https://github.com/afaqulislam/KhataCircle) &middot; [Security Spec](./security_spec.md)
+
+</div>
