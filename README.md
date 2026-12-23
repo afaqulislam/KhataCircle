@@ -61,7 +61,7 @@ Shared living creates everyday accounting friction: groceries, electricity bills
 | **Exact Minor-Unit Engine** | Supports `PKR`, `USD`, `GBP`, `EUR`, `AED`, and `SAR`. Parses comma-grouped amounts (e.g. `1,250.50`) directly into integer minor units with zero floating-point error. |
 | **Equal & Custom Splits** | **Equal splits** distribute remainders deterministically with a per-bill `rotationSeed` so extra minor units never land on the same person every time. **Custom splits** deduplicate participants and enforce exact total reconciliation. |
 | **Smart Settlement Engine** | Cancels exact-opposite debt pairs before greedy debtor/creditor matching to minimize transfers (`<= N − 1`). Supports **Pending** and **Paid** states, warns against duplicate pending pairs, and locks paid records as immutable audit entries. |
-| **AI Receipt Scanning** | Accepts `JPG`, `PNG`, `WebP`, and `HEIC`/`HEIF` up to 10 MB with client-side resizing/compression (`~3 MB` binary cap). Validates magic bytes server-side, extracts structured fields via Gemini (`gemini-4-hydrogen` → `gemini-3.1-flash-lite` fallback), flags calendar/currency mismatches, and requires explicit user review. |
+| **AI Receipt Scanning** | Accepts `JPG`, `PNG`, `WebP`, and `HEIC`/`HEIF` up to 10 MB with client-side resizing/compression (`~3 MB` binary cap). Validates magic bytes server-side, extracts structured fields via Gemini (`gemini-4-hydrogen` → `gemini-3.1-flash-lite` fallback), flags calendar/currency mismatches, requires explicit user review, and protects quota with multi-layer rate limiting and duplicate-image caching. |
 | **Atomic Sync & Offline Resilience** | Commits writes and activity logs together via `writeBatch` / `runTransaction`. Uses Firestore `persistentLocalCache` + `persistentMultipleTabManager` with graceful memory fallback and automatic profile sync retry when reconnecting. |
 | **Analytics & Unified History** | Currency-consistent dashboard KPIs, category breakdowns, interactive daily spending timelines, and a searchable, timezone-accurate local-date history log across expenses, settlements, and audit events. |
 | **Auth & Account Recovery** | Google Sign-In, Email/Password registration and login, and inline password reset via Firebase Authentication. |
@@ -77,7 +77,8 @@ flowchart LR
     B -->|Manual Entry| C["Minor-Unit Split Engine"]
     B -->|Receipt Upload| D["Client Compression<br/>+ POST /api/receipts/scan"]
     D --> E["RS256 Token Check<br/>& Magic-Byte Validation"]
-    E --> F["Gemini Extraction<br/>+ Human Verification"]
+    E --> Q["Anti-Bot Quota Guard<br/>(IP · User · Global · SHA-256 Cache)"]
+    Q --> F["Gemini Extraction<br/>+ Human Verification"]
     F --> C
     C --> G["Atomic Firestore Batch<br/>(Ledger + Audit Log)"]
     G --> H["Net Balance Reconciliation<br/>(Zero-Sum Verified)"]
@@ -108,7 +109,8 @@ flowchart LR
 │   └── receipts/scan.ts         # POST /api/receipts/scan (authenticated)
 ├── public/                      # Static assets (favicon.svg, manifest, robots.txt)
 ├── server/                      # Shared backend modules (Express & Vercel)
-│   ├── firebaseTokenVerifier.ts # RS256 Firebase ID token verification & rate limiter
+│   ├── firebaseTokenVerifier.ts # RS256 Firebase ID token verification (uid + emailVerified)
+│   ├── receiptQuota.ts          # Multi-tier quota guard, cooldown, lock, cache & Upstash Redis
 │   └── receiptScanHandler.ts    # Magic-byte validation, timeouts, & Gemini extraction
 ├── src/
 │   ├── assets/images/           # Optimized editorial photography assets
@@ -121,6 +123,7 @@ flowchart LR
 │   └── types/                   # Shared TypeScript domain interfaces
 ├── tests/
 │   ├── finance.test.ts          # Minor-unit splits, balances, and debt simplification tests
+│   ├── receiptQuota.test.ts     # Pre-auth IP, cooldown, lock, user/IP/global cap & cache tests
 │   └── validation.test.ts       # Calendar date, local ISO formatting, email, and currency tests
 ├── firestore.rules              # Production Firestore security rules
 ├── firestore.rules.test.ts      # Adversarial security rules specification (16 cases)
@@ -165,8 +168,10 @@ Fill in `.env` using the variables below:
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Client | Firebase messaging sender ID |
 | `VITE_FIREBASE_APP_ID` | Client | Firebase web app ID |
 | `VITE_FIREBASE_FIRESTORE_DATABASE_ID` | Client | Firestore database ID (`(default)` or your named database ID) |
+| `RECEIPT_SCAN_*` *(optional)* | Server only | Override default cooldown & hourly/daily caps (see `.env.example`) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` *(optional)* | Server only | Enable shared distributed rate limits across concurrent Vercel instances |
 
-> **Security:** `.env*` (except `.env.example`) and `firebase-applet-config.json` are ignored by Git. Never prefix server secrets like `GEMINI_API_KEY` with `VITE_`.
+> **Security:** `.env*` (except `.env.example`) and `firebase-applet-config.json` are ignored by Git. Never prefix server secrets like `GEMINI_API_KEY` or `UPSTASH_REDIS_REST_TOKEN` with `VITE_`.
 
 ### 3. Run Locally
 
@@ -186,8 +191,8 @@ Run the full verification suite before pushing:
 npm run lint                                                    # Type-check client & server
 npx tsc -p api/tsconfig.json --noEmit                           # Type-check Vercel API routes
 npm run build                                                   # Production Vite build
-npx tsx --test tests/finance.test.ts tests/validation.test.ts   # Unit tests
-npx eslint firestore.rules                                      # Security rules lint
+npx tsx --test tests/finance.test.ts tests/validation.test.ts tests/receiptQuota.test.ts  # Unit tests (16 cases)
+npx eslint firestore.rules                                                                # Security rules lint
 ```
 
 ---
@@ -197,15 +202,15 @@ npx eslint firestore.rules                                      # Security rules
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | `GET` | `/api/health` | Public | Health check returning `{ "status": "ok", "service": "KhataCircle" }` |
-| `POST` | `/api/receipts/scan` | `Bearer <Firebase ID Token>` | Verifies token, validates image encoding & magic bytes (`<= ~3.2 MB` binary), enforces rate limiting, and returns structured receipt fields from Gemini with model fallback |
+| `POST` | `/api/receipts/scan` | `Bearer <Firebase ID Token>` | Enforces pre-auth IP rate limiting, JSON & magic-byte validation (`<= ~3.2 MB` binary), SHA-256 duplicate caching, cooldown/concurrency lock, and tiered quotas (`X-RateLimit-Remaining-Daily`, `Retry-After`) before calling Gemini with model fallback |
 
 ---
 
 ## Security & Architecture Notes
 
 - **Zero Client Secrets:** `GEMINI_API_KEY` never ships to the browser; all receipt extraction routes through `/api/receipts/scan` after RS256 Firebase ID token verification.
+- **Anti-Bot & Quota Protection:** Default server limits run automatically with zero extra setup — **10s cooldown**, **1 active scan per user**, **6/hr & 15/day** (verified accounts), **2/hr & 3/day** (unverified accounts), **15/hr & 40/day** per network IP, **60/hr & 200/day** global app-wide cap, and a **1-hour per-user SHA-256 duplicate-image cache**. Set `RECEIPT_SCAN_REQUIRE_VERIFIED_EMAIL=true` to require verified emails, or add `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` for shared counters across multiple Vercel serverless instances.
 - **Firestore Rule Limits:** Because Firestore security rules cannot iterate arbitrary map values to sum `splits`, exact total reconciliation is enforced in `src/lib/finance.ts` and verified by unit tests.
-- **Serverless Rate Limiting:** The built-in rate limiter uses an in-memory `Map` scoped per serverless instance on Vercel. For strict global quotas across concurrent instances, back it with a shared store such as Redis or Firestore.
 
 ---
 
