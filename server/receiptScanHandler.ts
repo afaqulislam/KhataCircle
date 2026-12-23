@@ -4,10 +4,16 @@ import {
   Type,
   type GenerateContentResponse,
 } from '@google/genai';
+import { verifyFirebaseIdToken } from './firebaseTokenVerifier.ts';
 import {
-  checkReceiptScanRateLimit,
-  verifyFirebaseIdToken,
-} from './firebaseTokenVerifier.ts';
+  acquireUserScanLock,
+  checkPreAuthIpRateLimit,
+  computeReceiptHash,
+  consumeReceiptScanQuota,
+  getCachedReceiptResult,
+  releaseUserScanLock,
+  setCachedReceiptResult,
+} from './receiptQuota.ts';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -165,20 +171,38 @@ function getGeminiClient(): GoogleGenAI {
 export interface ReceiptScanInput {
   authHeader: string | undefined;
   body: unknown;
+  clientIp?: string;
 }
 
 export interface ReceiptScanOutput {
   status: number;
   payload: Record<string, unknown>;
+  headers?: Record<string, string>;
 }
 
 export async function processReceiptScanRequest(
   input: ReceiptScanInput
 ): Promise<ReceiptScanOutput> {
+  const clientIp = (input.clientIp || 'unknown').slice(0, 64);
+
+  // Layer 1: Pre-auth IP rate limit prevents unauthenticated bot floods and cert-fetch amplification
+  const preAuthCheck = checkPreAuthIpRateLimit(clientIp);
+  if (!preAuthCheck.allowed) {
+    return {
+      status: 429,
+      headers: { 'Retry-After': String(preAuthCheck.retryAfterSec) },
+      payload: {
+        error: 'Too many requests from this network. Please wait a few minutes and try again.',
+      },
+    };
+  }
+
   let uid: string;
+  let emailVerified: boolean;
   try {
     const verified = await verifyFirebaseIdToken(input.authHeader);
     uid = verified.uid;
+    emailVerified = verified.emailVerified;
   } catch (err) {
     const code = err instanceof Error ? err.message : 'UNAUTHORIZED';
     if (code === 'FIREBASE_PROJECT_ID_MISSING') {
@@ -195,15 +219,16 @@ export async function processReceiptScanRequest(
     };
   }
 
-  if (!checkReceiptScanRateLimit(uid)) {
+  if (process.env.RECEIPT_SCAN_REQUIRE_VERIFIED_EMAIL === 'true' && !emailVerified) {
     return {
-      status: 429,
+      status: 403,
       payload: {
-        error: 'Too many receipt scans in a short time. Please wait a few minutes and try again.',
+        error: 'Please verify your email address before using AI receipt scanning.',
       },
     };
   }
 
+  // Layer 2: Validate payload & image magic bytes BEFORE consuming user/global scan quota
   const body = input.body as { imageBase64?: unknown; mimeType?: unknown } | null;
 
   if (typeof body?.imageBase64 !== 'string' || typeof body?.mimeType !== 'string') {
@@ -249,11 +274,24 @@ export async function processReceiptScanRequest(
     return {
       status: 400,
       payload: {
-        error: 'The uploaded file does not match a valid image format. Please choose a JPG, PNG, WebP, or HEIC photo.',
+        error:
+          'The uploaded file does not match a valid image format. Please choose a JPG, PNG, WebP, or HEIC photo.',
       },
     };
   }
 
+  // Layer 3: Serve identical recently scanned photo for this user without calling Gemini again
+  const receiptCacheKey = computeReceiptHash(uid, imageBuffer);
+  const cachedPayload = getCachedReceiptResult(receiptCacheKey);
+  if (cachedPayload) {
+    return {
+      status: 200,
+      headers: { 'X-Receipt-Cache': 'HIT' },
+      payload: cachedPayload,
+    };
+  }
+
+  // Layer 4: Ensure Gemini client is available before burning quota
   let ai: GoogleGenAI;
   try {
     ai = getGeminiClient();
@@ -266,7 +304,36 @@ export async function processReceiptScanRequest(
     };
   }
 
+  // Layer 5: Prevent parallel double-submit race per user
+  if (!acquireUserScanLock(uid)) {
+    return {
+      status: 429,
+      headers: { 'Retry-After': '5' },
+      payload: {
+        error: 'A receipt scan is already in progress. Please wait for it to finish.',
+      },
+    };
+  }
+
   try {
+    // Layer 6: Enforce cooldown, per-user (stricter if unverified), per-IP, and global API-key caps
+    const quota = await consumeReceiptScanQuota({
+      uid,
+      ip: clientIp,
+      emailVerified,
+    });
+    if (!quota.allowed) {
+      return {
+        status: 429,
+        headers: { 'Retry-After': String(quota.retryAfterSec) },
+        payload: { error: quota.message },
+      };
+    }
+
+    const rateHeaders: Record<string, string> = {
+      'X-RateLimit-Remaining-Daily': String(quota.remainingDaily),
+      'X-RateLimit-Limit-Daily': String(quota.dailyLimit),
+    };
     const prompt = [
       'Analyze this receipt or invoice image carefully.',
       'Extract only information clearly visible on the receipt.',
@@ -472,23 +539,29 @@ export async function processReceiptScanRequest(
       }
     }
 
+    const responsePayload: Record<string, unknown> = {
+      isReadableReceipt: true,
+      unreadableReason: '',
+      merchantName:
+        typeof parsed.merchantName === 'string' ? parsed.merchantName.trim().slice(0, 160) : '',
+      receiptDate,
+      totalAmount,
+      currency:
+        typeof parsed.currency === 'string'
+          ? parsed.currency.trim().toUpperCase().slice(0, 10)
+          : '',
+      suggestedCategory,
+      items,
+      validationWarning,
+    };
+
+    // Cache valid receipt result so accidental re-scans do not consume Gemini quota
+    setCachedReceiptResult(receiptCacheKey, responsePayload);
+
     return {
       status: 200,
-      payload: {
-        isReadableReceipt: true,
-        unreadableReason: '',
-        merchantName:
-          typeof parsed.merchantName === 'string' ? parsed.merchantName.trim().slice(0, 160) : '',
-        receiptDate,
-        totalAmount,
-        currency:
-          typeof parsed.currency === 'string'
-            ? parsed.currency.trim().toUpperCase().slice(0, 10)
-            : '',
-        suggestedCategory,
-        items,
-        validationWarning,
-      },
+      headers: rateHeaders,
+      payload: responsePayload,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected server error';
@@ -505,6 +578,7 @@ export async function processReceiptScanRequest(
     if (message.includes('RESOURCE_EXHAUSTED')) {
       return {
         status: 429,
+        headers: { 'Retry-After': '60' },
         payload: {
           error: 'AI quota temporarily exceeded. Please try again later or enter the expense manually.',
         },
@@ -526,5 +600,7 @@ export async function processReceiptScanRequest(
         error: 'Failed to analyze receipt image. Please try again or enter the expense manually.',
       },
     };
+  } finally {
+    releaseUserScanLock(uid);
   }
 }

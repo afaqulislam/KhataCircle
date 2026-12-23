@@ -67,7 +67,7 @@ async function getFirebasePublicCerts(forceRefresh = false): Promise<Record<stri
 
 export async function verifyFirebaseIdToken(
   authHeader: string | undefined
-): Promise<{ uid: string }> {
+): Promise<{ uid: string; emailVerified: boolean }> {
   const projectId = resolveFirebaseProjectId();
   if (!projectId) {
     throw new Error('FIREBASE_PROJECT_ID_MISSING');
@@ -92,6 +92,7 @@ export async function verifyFirebaseIdToken(
     exp?: unknown;
     iat?: unknown;
     auth_time?: unknown;
+    email_verified?: unknown;
   };
 
   try {
@@ -141,33 +142,8 @@ export async function verifyFirebaseIdToken(
     throw new Error('INVALID_CLAIMS');
   }
 
-  return { uid: payload.sub };
-}
-
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX_REQUESTS = 20;
-const requestTimestamps = new Map<string, number[]>();
-
-export function checkReceiptScanRateLimit(key: string): boolean {
-  const now = Date.now();
-  const windowStart = now - RATE_WINDOW_MS;
-  const recent = (requestTimestamps.get(key) ?? []).filter((ts) => ts > windowStart);
-
-  if (recent.length >= RATE_MAX_REQUESTS) {
-    requestTimestamps.set(key, recent);
-    return false;
-  }
-
-  recent.push(now);
-  requestTimestamps.set(key, recent);
-
-  if (requestTimestamps.size > 1000) {
-    for (const [k, list] of requestTimestamps.entries()) {
-      const valid = list.filter((ts) => ts > windowStart);
-      if (valid.length === 0) requestTimestamps.delete(k);
-      else requestTimestamps.set(k, valid);
-    }
-  }
-
-  return true;
+  return {
+    uid: payload.sub,
+    emailVerified: payload.email_verified === true,
+  };
 }

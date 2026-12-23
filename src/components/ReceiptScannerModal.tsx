@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, FileImage, ScanLine, Upload, X } from 'lucide-react';
 import { auth } from '../firebase';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
@@ -58,12 +58,22 @@ export function ReceiptScannerModal({
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScannedReceiptResult | null>(null);
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [remainingDaily, setRemainingDaily] = useState<number | null>(null);
 
   const [editMerchant, setEditMerchant] = useState('');
   const [editAmount, setEditAmount] = useState('');
   const [editDate, setEditDate] = useState('');
   const [editCategory, setEditCategory] = useState('Other');
   const [editCurrency, setEditCurrency] = useState('');
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSec((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSec]);
 
   const handleClose = useCallback(() => {
     setPreviewUrl(null);
@@ -74,6 +84,7 @@ export function ReceiptScannerModal({
     setAnalyzing(false);
     setError(null);
     setResult(null);
+    setCooldownSec(0);
     setEditMerchant('');
     setEditAmount('');
     setEditDate('');
@@ -128,6 +139,7 @@ export function ReceiptScannerModal({
   };
 
   const handleAnalyze = async () => {
+    if (cooldownSec > 0) return;
     if (!base64Data) {
       setError('Please select a receipt image first.');
       return;
@@ -153,6 +165,14 @@ export function ReceiptScannerModal({
         body: JSON.stringify({ imageBase64: base64Data, mimeType }),
       });
 
+      const remainingHeader = resp.headers.get('X-RateLimit-Remaining-Daily');
+      if (remainingHeader !== null) {
+        const parsedRemaining = Number.parseInt(remainingHeader, 10);
+        if (Number.isFinite(parsedRemaining) && parsedRemaining >= 0) {
+          setRemainingDaily(parsedRemaining);
+        }
+      }
+
       const rawText = await resp.text();
       let data: (ScannedReceiptResult & { error?: string }) | null = null;
       try {
@@ -162,13 +182,22 @@ export function ReceiptScannerModal({
       }
 
       if (!resp.ok || !data) {
+        if (resp.status === 429) {
+          const retryHeader = resp.headers.get('Retry-After');
+          const retryVal = retryHeader ? Number.parseInt(retryHeader, 10) : 10;
+          if (Number.isFinite(retryVal) && retryVal > 0 && retryVal <= 300) {
+            setCooldownSec(retryVal);
+          }
+        }
         setError(
           data?.error ||
             (resp.status === 413
               ? 'Receipt image is too large to upload. Please crop or take a smaller photo.'
-              : resp.status === 503 || resp.status === 504
-                ? 'The receipt scanner is busy right now. Please wait a moment and try again.'
-                : 'Unable to analyze receipt. Please try again.')
+              : resp.status === 429
+                ? 'Receipt scan limit reached. Please wait a moment and try again.'
+                : resp.status === 503 || resp.status === 504
+                  ? 'The receipt scanner is busy right now. Please wait a moment and try again.'
+                  : 'Unable to analyze receipt. Please try again.')
         );
         return;
       }
@@ -320,18 +349,31 @@ export function ReceiptScannerModal({
                 )}
               </label>
 
-              {base64Data && (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  loading={analyzing}
-                  disabled={preparing}
-                  onClick={handleAnalyze}
-                  className="w-full"
-                >
-                  {!analyzing && <FileImage className="w-4 h-4" aria-hidden="true" />}
-                  <span>{analyzing ? 'Reading Receipt...' : 'Read Receipt'}</span>
-                </Button>
+              {base64Data && !result && (
+                <div className="space-y-2">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={analyzing}
+                    disabled={preparing || cooldownSec > 0}
+                    onClick={handleAnalyze}
+                    className="w-full"
+                  >
+                    {!analyzing && <FileImage className="w-4 h-4" aria-hidden="true" />}
+                    <span>
+                      {analyzing
+                        ? 'Reading Receipt...'
+                        : cooldownSec > 0
+                          ? `Wait ${cooldownSec}s`
+                          : 'Read Receipt'}
+                    </span>
+                  </Button>
+                  {remainingDaily !== null && (
+                    <p className="text-[11px] text-center text-faint tabular-nums">
+                      {remainingDaily} {remainingDaily === 1 ? 'scan' : 'scans'} left today
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 

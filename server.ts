@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { processReceiptScanRequest } from './server/receiptScanHandler.ts';
+import { extractClientIp } from './server/receiptQuota.ts';
 
 dotenv.config();
 
@@ -29,10 +30,17 @@ async function startServer(): Promise<void> {
   });
 
   app.post('/api/receipts/scan', async (req, res) => {
+    const clientIp = extractClientIp(req.headers, req.socket?.remoteAddress);
     const result = await processReceiptScanRequest({
       authHeader: req.headers.authorization,
       body: req.body,
+      clientIp,
     });
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
+    }
     res.status(result.status).json(result.payload);
   });
 

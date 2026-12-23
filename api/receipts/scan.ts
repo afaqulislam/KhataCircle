@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { processReceiptScanRequest } from '../../server/receiptScanHandler.ts';
+import { extractClientIp } from '../../server/receiptQuota.ts';
 
 interface VercelRequest extends IncomingMessage {
   body?: unknown;
@@ -44,6 +45,14 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     return;
   }
 
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (contentType && !contentType.includes('application/json')) {
+    res.statusCode = 415;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Expected application/json request body.' }));
+    return;
+  }
+
   let body: unknown;
   try {
     body = await readJsonBody(req);
@@ -59,10 +68,18 @@ export default async function handler(req: VercelRequest, res: ServerResponse): 
     return;
   }
 
+  const clientIp = extractClientIp(req.headers, req.socket?.remoteAddress);
   const result = await processReceiptScanRequest({
     authHeader: req.headers.authorization,
     body,
+    clientIp,
   });
+
+  if (result.headers) {
+    for (const [k, v] of Object.entries(result.headers)) {
+      res.setHeader(k, v);
+    }
+  }
 
   res.statusCode = result.status;
   res.setHeader('Content-Type', 'application/json');
