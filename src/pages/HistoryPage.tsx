@@ -196,32 +196,32 @@ export function HistoryPage() {
         ) : (
           <div className="space-y-4">
             {groupedByDate.map(([dateKey, items]) => (
-              <section key={dateKey} className="woday-card overflow-hidden">
-                <div className="px-6 py-3 bg-woday-dark border-b border-woday-muted-light/20 flex items-center justify-between">
-                  <h2 className="text-xs font-semibold text-woday-on-dark font-display">
+              <section key={dateKey} className="kc-card overflow-hidden">
+                <div className="px-6 py-3 bg-card-raised border-b border-hairline flex items-center justify-between">
+                  <h2 className="text-[12px] font-medium text-lime">
                     {formatDateHeading(dateKey)}
                   </h2>
-                  <span className="text-xs text-woday-muted-light tabular-nums">
+                  <span className="text-[12px] text-faint tabular-nums">
                     {items.length} {items.length === 1 ? 'entry' : 'entries'}
                   </span>
                 </div>
 
-                <div className="divide-y divide-woday-muted-light/30">
+                <div className="divide-y divide-hairline">
                   {items.map((row) => {
                     const content = (
-                      <div className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-woday-light/60 transition-colors">
+                      <div className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-card-raised/70 transition-colors">
                         <div className="flex items-center gap-4 min-w-0">
                           <CategoryIcon category={row.category} />
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-woday-ink truncate">
+                            <p className="text-[14px] font-medium text-ink truncate">
                               {row.title}
                             </p>
-                            <p className="text-xs text-woday-muted-dark mt-1 truncate">
+                            <p className="text-[12px] text-faint mt-0.5 truncate">
                               {row.subtitle}
                             </p>
                           </div>
                         </div>
-                        <p className="text-sm font-semibold tabular-nums text-woday-ink shrink-0">
+                        <p className="text-[14px] font-semibold tabular-nums text-ink shrink-0">
                           {row.amountText}
                         </p>
                       </div>
@@ -231,7 +231,7 @@ export function HistoryPage() {
                       <Link
                         key={row.id}
                         to={row.linkTo}
-                        className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-woday-dark"
+                        className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-lime"
                       >
                         {content}
                       </Link>

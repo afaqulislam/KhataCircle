@@ -22,15 +22,15 @@ export function GroupExpensesCard({
   onSearchChange,
 }: GroupExpensesCardProps) {
   return (
-    <section className="woday-card overflow-hidden">
-      <div className="px-6 py-4 border-b border-woday-light flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
+    <section className="kc-card overflow-hidden">
+      <div className="px-6 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-[20px] leading-[1.2] font-medium text-ink">
           Recorded Bills ({expenses.length})
         </h2>
         {totalCount > 0 && (
           <div className="relative w-full sm:w-64">
             <Search
-              className="w-4 h-4 text-woday-muted-dark absolute left-3 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -39,7 +39,7 @@ export function GroupExpensesCard({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Filter group bills..."
               aria-label="Filter group bills"
-              className="woday-input pl-9 pr-3 py-2"
+              className="kc-input pl-10 pr-3 py-2"
             />
           </div>
         )}
@@ -47,23 +47,23 @@ export function GroupExpensesCard({
 
       {totalCount === 0 ? (
         <div className="p-8 text-center">
-          <p className="text-[14px] leading-[1.5] text-woday-muted-dark">
+          <p className="text-[14px] leading-[1.5] text-muted">
             No bills recorded in this group yet.
           </p>
           <Link
             to={`/expenses/new?groupId=${group.id}`}
-            className="mt-3 inline-flex items-center gap-2 text-[14px] leading-[1.5] font-semibold text-woday-ink hover:text-woday-muted-dark hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+            className="mt-3 inline-flex items-center gap-2 text-[14px] leading-[1.5] font-medium text-lime hover:text-lime-hover hover:underline rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Add First Expense</span>
           </Link>
         </div>
       ) : expenses.length === 0 ? (
-        <div className="p-8 text-center text-[14px] leading-[1.5] text-woday-muted-dark">
+        <div className="p-8 text-center text-[14px] leading-[1.5] text-muted">
           No bills match &ldquo;{searchQuery}&rdquo;.
         </div>
       ) : (
-        <div className="divide-y divide-woday-light">
+        <div className="divide-y divide-hairline">
           {expenses.map((exp) => {
             const payerName =
               exp.paidBy === currentUserId
@@ -75,25 +75,25 @@ export function GroupExpensesCard({
               <Link
                 key={exp.id}
                 to={`/expenses/${exp.id}`}
-                className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-woday-light transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+                className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-card-raised/70 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-lime"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <CategoryIcon category={exp.category} />
                   <div className="min-w-0">
-                    <p className="text-[14px] leading-[1.5] font-semibold text-woday-ink truncate">
+                    <p className="text-[14px] leading-[1.5] font-medium text-ink truncate">
                       {exp.title}
                     </p>
-                    <p className="text-[12px] leading-[1.5] text-woday-muted-dark mt-1 truncate">
+                    <p className="text-[12px] leading-[1.5] text-faint mt-0.5 truncate">
                       Paid by {payerName} on {exp.expenseDate} ({exp.category},{' '}
                       {exp.splitMethod === 'equal' ? 'equal split' : 'custom split'})
                     </p>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-[14px] leading-[1.5] font-bold text-woday-ink tabular-nums">
+                  <p className="text-[14px] leading-[1.5] font-semibold text-ink tabular-nums">
                     {formatMinorCurrency(exp.amountMinor, exp.currency)}
                   </p>
-                  <p className="text-[12px] leading-[1.5] text-woday-muted-dark tabular-nums mt-1">
+                  <p className="text-[12px] leading-[1.5] text-faint tabular-nums mt-0.5">
                     Share: {formatMinorCurrency(myShare, exp.currency)}
                   </p>
                 </div>

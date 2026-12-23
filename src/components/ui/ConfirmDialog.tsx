@@ -31,7 +31,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-woday-dark/60 flex items-center justify-center p-4 transition-opacity duration-[400ms] ease-out"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -43,25 +43,25 @@ export function ConfirmDialog({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="woday-card max-w-md w-full p-8 focus:outline-none"
+        className="kc-card max-w-md w-full p-7 sm:p-8 focus:outline-none"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             {tone === 'danger' && (
-              <div className="w-10 h-10 rounded-[10px] bg-woday-light text-woday-ink border border-woday-dark flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[14px] bg-card-raised text-ink border border-hairline-strong flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-4 h-4" aria-hidden="true" />
               </div>
             )}
             <div>
               <h2
                 id="confirm-dialog-title"
-                className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display"
+                className="text-[22px] leading-[1.25] font-semibold text-ink font-display"
               >
                 {title}
               </h2>
               <p
                 id="confirm-dialog-desc"
-                className="mt-2 text-[14px] text-woday-muted-dark leading-[1.5]"
+                className="mt-2 text-[14px] text-muted leading-[1.6]"
               >
                 {description}
               </p>
@@ -71,7 +71,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 inline-flex items-center justify-center text-woday-muted-dark hover:text-woday-ink rounded-[10px] transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer"
+            className="min-w-[40px] min-h-[40px] -mr-2 -mt-2 inline-flex items-center justify-center text-muted hover:text-ink hover:bg-white/[0.06] rounded-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" aria-hidden="true" />

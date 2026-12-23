@@ -38,14 +38,17 @@ export function ParticipantSplitList({
   onCustomSplitChange,
 }: ParticipantSplitListProps) {
   return (
-    <div className="pt-6 border-t border-woday-muted-light/30 space-y-4">
+    <div className="pt-6 border-t border-hairline space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-woday-ink font-display">Split Method</h3>
-            <Tooltip content="Equal splits divide in integer minor units (paisa or cents). Any remainder is distributed deterministically across the first participants so splits always sum to the exact total." />
+            <h3 className="text-[15px] font-medium text-ink">Split Method</h3>
+            <Tooltip
+              tone="dark"
+              content="Equal splits divide in integer minor units (paisa or cents). Any remainder is distributed deterministically across participants so splits always sum to the exact total."
+            />
           </div>
-          <p className="text-xs text-woday-muted-dark mt-1">
+          <p className="text-[12px] text-faint mt-1">
             Choose participants and split equally or by exact custom amounts
           </p>
         </div>
@@ -60,7 +63,7 @@ export function ParticipantSplitList({
         />
       </div>
 
-      <div className="border border-woday-muted-light/40 rounded-[20px] divide-y divide-woday-muted-light/30 overflow-hidden bg-woday-surface">
+      <div className="border border-hairline rounded-[16px] divide-y divide-hairline overflow-hidden bg-surface-alt">
         {group.memberIds.map((uid) => {
           const m = group.members[uid];
           const memberLabel = m?.name || 'Member';
@@ -74,19 +77,19 @@ export function ParticipantSplitList({
                   type="checkbox"
                   checked={checked}
                   onChange={() => onToggleParticipant(uid)}
-                  className="w-5 h-5 accent-woday-dark border-woday-muted-light rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+                  className="w-4 h-4 accent-[#BFF010] border-hairline rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime cursor-pointer"
                 />
                 <MemberAvatar uid={uid} name={memberLabel} size="sm" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-woday-ink truncate">
+                  <p className="text-[14px] font-medium text-ink truncate">
                     {memberLabel} {uid === currentUserId ? '(You)' : ''}
                   </p>
-                  <p className="text-xs text-woday-muted-dark truncate">{m?.email}</p>
+                  <p className="text-[12px] text-faint truncate">{m?.email}</p>
                 </div>
               </label>
 
               {splitMethod === 'equal' ? (
-                <span className="text-sm tabular-nums font-semibold text-woday-ink shrink-0">
+                <span className="text-[14px] tabular-nums font-semibold text-ink shrink-0">
                   {checked && equalSplitsPreview
                     ? formatMinorCurrency(equalShare, group.currency)
                     : '—'}
@@ -101,7 +104,7 @@ export function ParticipantSplitList({
                     value={checked ? customSplitInputs[uid] ?? '' : ''}
                     onChange={(e) => onCustomSplitChange(uid, e.target.value)}
                     placeholder="0.00"
-                    className="woday-input px-3 py-2 text-sm text-right tabular-nums"
+                    className="kc-input px-3 py-2 text-right tabular-nums"
                   />
                 </div>
               )}
@@ -111,18 +114,22 @@ export function ParticipantSplitList({
       </div>
 
       {splitMethod === 'custom' && totalMinor && totalMinor > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
-          <span className="text-woday-muted-dark">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] px-1">
+          <span className="text-muted">
             Allocated:{' '}
-            <span className="tabular-nums font-semibold text-woday-ink">
+            <span className="tabular-nums font-semibold text-ink">
               {formatMinorCurrency(customValidation.sumMinor, group.currency)}
             </span>{' '}
             of{' '}
-            <span className="tabular-nums font-semibold text-woday-ink">
+            <span className="tabular-nums font-semibold text-ink">
               {formatMinorCurrency(totalMinor, group.currency)}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-woday-ink">
+          <span
+            className={`inline-flex items-center gap-1.5 tabular-nums font-medium ${
+              customValidation.diffMinor === 0 ? 'text-lime' : 'text-ink'
+            }`}
+          >
             {customValidation.diffMinor === 0 ? (
               <>
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />

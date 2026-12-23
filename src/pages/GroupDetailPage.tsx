@@ -162,11 +162,17 @@ export function GroupDetailPage() {
       breadcrumb="Groups"
       action={
         <div className="flex items-center gap-2">
-          <Link to="/groups" className={getButtonClasses('secondary', 'sm', 'hidden sm:inline-flex')}>
+          <Link
+            to="/groups"
+            className={getButtonClasses('secondary', 'sm', 'hidden sm:inline-flex')}
+          >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>All Groups</span>
           </Link>
-          <Link to={`/expenses/new?groupId=${group.id}`} className={getButtonClasses('primary', 'sm')}>
+          <Link
+            to={`/expenses/new?groupId=${group.id}`}
+            className={getButtonClasses('primary', 'sm')}
+          >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Add Expense</span>
           </Link>
@@ -174,11 +180,11 @@ export function GroupDetailPage() {
       }
     >
       <div className="space-y-8">
-        <div className="woday-dark-block p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="kc-card glow-bottom-left p-6 sm:p-8 space-y-6 overflow-hidden">
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-3 flex-wrap">
-                <h2 className="text-[30px] leading-[1.2] font-normal text-woday-on-dark font-display">
+                <h2 className="text-[28px] leading-[1.15] tracking-[-0.02em] font-medium text-ink">
                   {group.name}
                 </h2>
                 <MemberAvatarStack
@@ -189,31 +195,38 @@ export function GroupDetailPage() {
                   maxVisible={5}
                 />
               </div>
-              <p className="text-[14px] leading-[1.5] text-woday-muted-light">
+              <p className="text-[14px] leading-[1.55] text-muted">
                 {group.description || 'Shared expense ledger'}
               </p>
-              <div className="text-[12px] leading-[1.5] text-woday-muted-light flex items-center gap-4 flex-wrap">
+              <div className="text-[12px] leading-[1.5] text-faint flex items-center gap-4 flex-wrap">
                 <span>Currency: {group.currency}</span>
                 <span>{group.memberIds.length} members</span>
-                <span className="inline-flex items-center gap-1 text-woday-on-dark font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-lime font-medium">
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   <span>{reconcilesToZero ? 'Balances Verified' : 'Pending Check'}</span>
-                  <Tooltip content="Sum of all member net balances equals zero across every recorded bill and settlement." />
+                  <Tooltip
+                    tone="dark"
+                    content="Sum of all member net balances equals zero across every recorded bill and settlement."
+                  />
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="woday-card p-5">
-              <p className="text-[12px] leading-[1.5] text-woday-muted-dark">Total Spend</p>
-              <p className="text-[26px] leading-[1.2] font-bold text-woday-ink font-display tabular-nums mt-1">
+          <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-[18px] bg-surface-alt/90 border border-hairline p-5">
+              <p className="text-[12px] leading-[1.5] text-faint">Total Spend</p>
+              <p className="text-[26px] leading-[1.15] font-semibold text-ink tabular-nums mt-1.5">
                 {formatMinorCurrency(totalSpentMinor, group.currency)}
               </p>
             </div>
-            <div className="woday-card p-5">
-              <p className="text-[12px] leading-[1.5] text-woday-muted-dark">Your Balance</p>
-              <p className="text-[26px] leading-[1.2] font-bold text-woday-ink font-display tabular-nums mt-1">
+            <div className="rounded-[18px] bg-surface-alt/90 border border-hairline p-5">
+              <p className="text-[12px] leading-[1.5] text-faint">Your Balance</p>
+              <p
+                className={`text-[26px] leading-[1.15] font-semibold tabular-nums mt-1.5 ${
+                  myNet > 0 ? 'text-lime' : 'text-ink'
+                }`}
+              >
                 {myNet === 0
                   ? 'Settled'
                   : myNet > 0
@@ -221,9 +234,9 @@ export function GroupDetailPage() {
                     : formatMinorCurrency(myNet, group.currency)}
               </p>
             </div>
-            <div className="woday-card p-5">
-              <p className="text-[12px] leading-[1.5] text-woday-muted-dark">Recorded Bills</p>
-              <p className="text-[26px] leading-[1.2] font-bold text-woday-ink font-display tabular-nums mt-1">
+            <div className="rounded-[18px] bg-surface-alt/90 border border-hairline p-5">
+              <p className="text-[12px] leading-[1.5] text-faint">Recorded Bills</p>
+              <p className="text-[26px] leading-[1.15] font-semibold text-ink tabular-nums mt-1.5">
                 {groupExpenses.length}
               </p>
             </div>
@@ -241,19 +254,17 @@ export function GroupDetailPage() {
           />
         </div>
 
-        <section className="woday-card p-6 sm:p-8">
+        <section className="kc-card p-6 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
-                Add Group Member
-              </h2>
-              <p className="text-[12px] leading-[1.5] text-woday-muted-dark mt-1">
+              <h2 className="text-[20px] leading-[1.2] font-medium text-ink">Add Group Member</h2>
+              <p className="text-[13px] leading-[1.5] text-muted mt-1">
                 Invite a registered KhataCircle user by their email address.
               </p>
             </div>
             <form
               onSubmit={handleAddMember}
-              className="flex flex-col sm:flex-row gap-3 w-full md:w-auto md:min-w-[360px]"
+              className="flex flex-col sm:flex-row gap-3 w-full md:w-auto md:min-w-[380px]"
             >
               <input
                 type="email"
@@ -261,7 +272,7 @@ export function GroupDetailPage() {
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="member@example.com"
                 aria-label="Invite member email address"
-                className="woday-input flex-1 px-4 py-3"
+                className="kc-input flex-1 px-4 py-3"
                 required
               />
               <Button type="submit" variant="primary" loading={inviting}>
@@ -274,9 +285,9 @@ export function GroupDetailPage() {
           {inviteError && (
             <div
               role="alert"
-              className="mt-4 p-4 rounded-[10px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+              className="mt-4 p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{inviteError}</span>
             </div>
           )}
@@ -294,7 +305,11 @@ export function GroupDetailPage() {
 
       <ConfirmDialog
         isOpen={confirmSettlement !== null}
-        title={confirmSettlement?.status === 'paid' ? 'Confirm Paid Settlement' : 'Record Pending Settlement'}
+        title={
+          confirmSettlement?.status === 'paid'
+            ? 'Confirm Paid Settlement'
+            : 'Record Pending Settlement'
+        }
         description={
           confirmSettlement
             ? `Record a ${confirmSettlement.status} settlement of ${formatMinorCurrency(confirmSettlement.amountMinor, group.currency)} from ${group.members[confirmSettlement.fromUserId]?.name || 'Member'} to ${group.members[confirmSettlement.toUserId]?.name || 'Member'}?${

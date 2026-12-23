@@ -116,9 +116,9 @@ export function SettlementsPage() {
   return (
     <AppShell title="Settlements">
       <div className="space-y-8">
-        <div className="woday-card p-5 flex items-start gap-3 text-sm text-woday-muted-dark">
-          <Info className="w-4 h-4 text-woday-ink shrink-0 mt-1" aria-hidden="true" />
-          <p className="leading-relaxed">
+        <div className="kc-card p-5 flex items-start gap-3 text-[13px] text-muted">
+          <Info className="w-4 h-4 text-lime shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="leading-[1.55]">
             Marking a settlement as paid logs confirmation in KhataCircle after members transfer
             money via cash, bank transfer, or mobile wallet. KhataCircle does not process payments
             directly.
@@ -128,18 +128,18 @@ export function SettlementsPage() {
         {error && (
           <div
             role="alert"
-            className="p-4 rounded-[20px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-sm font-semibold text-woday-ink"
+            className="p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <section className="woday-dark-block p-6 space-y-5">
+        <section className="kc-panel-gradient rounded-[28px] border border-hairline p-6 sm:p-8 space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold text-woday-on-dark font-display">
+                <h2 className="text-[22px] leading-[1.2] font-medium text-ink">
                   Suggested Transfers
                 </h2>
                 <Tooltip
@@ -147,81 +147,80 @@ export function SettlementsPage() {
                   content="Minimum-transfer simplification matches debtors and creditors within each group so balances square up in the fewest payments."
                 />
               </div>
-              <p className="text-xs text-woday-muted-light mt-1">
+              <p className="text-[13px] text-muted mt-1">
                 Minimum transfers needed to settle all active groups
               </p>
             </div>
-            <span className="text-xs font-semibold text-woday-on-dark tabular-nums">
+            <span className="kc-chip-lime text-[12px] font-medium tabular-nums shrink-0">
               {allSuggestions.length} {allSuggestions.length === 1 ? 'transfer' : 'transfers'}
             </span>
           </div>
 
-          <div className="woday-card overflow-hidden">
+          <div className="kc-card overflow-hidden">
             {loading ? (
               <div className="p-4">
                 <SkeletonCardList count={3} label="Loading suggested transfers" />
               </div>
             ) : allSuggestions.length === 0 ? (
               <div className="p-10 text-center">
-                <CheckCircle2 className="w-6 h-6 text-woday-ink mx-auto mb-2" aria-hidden="true" />
-                <p className="text-sm font-semibold text-woday-ink">All Groups Are Settled</p>
-                <p className="text-xs text-woday-muted-dark mt-1">
+                <CheckCircle2 className="w-6 h-6 text-lime mx-auto mb-2.5" aria-hidden="true" />
+                <p className="text-[15px] font-medium text-ink">All Groups Are Settled</p>
+                <p className="text-[13px] text-muted mt-1">
                   No outstanding balances remain across your active groups.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-woday-muted-light/30">
+              <div className="divide-y divide-hairline">
                 {allSuggestions.map((item) => {
                   const fromName = item.group.members[item.fromUserId]?.name || 'Member';
                   const toName = item.group.members[item.toUserId]?.name || 'Member';
                   const key = `${item.group.id}_${item.fromUserId}_${item.toUserId}`;
                   const involvesMe =
                     item.fromUserId === profile?.uid || item.toUserId === profile?.uid;
-                  const canMarkPaid =
-                    involvesMe || item.group.createdBy === profile?.uid;
+                  const canMarkPaid = involvesMe || item.group.createdBy === profile?.uid;
                   const hasPending = pendingPairKeys.has(key);
 
                   return (
                     <div
                       key={key}
-                      className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-woday-light/60 transition-colors"
+                      className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-card-raised/70 transition-colors"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-woday-ink flex-wrap">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 text-[14px] font-medium text-ink flex-wrap">
                           <MemberAvatar uid={item.fromUserId} name={fromName} size="xs" />
                           <span>
                             {fromName}
                             {item.fromUserId === profile?.uid ? ' (You)' : ''}
                           </span>
-                          <span className="text-xs font-normal text-woday-muted-dark">pays</span>
+                          <span className="text-[12px] font-normal text-faint">pays</span>
                           <MemberAvatar uid={item.toUserId} name={toName} size="xs" />
                           <span>
                             {toName}
                             {item.toUserId === profile?.uid ? ' (You)' : ''}
                           </span>
                         </div>
-                        <p className="text-xs text-woday-muted-dark">
+                        <p className="text-[12px] text-muted">
                           <Link
                             to={`/groups/${item.group.id}`}
-                            className="text-woday-ink hover:underline font-semibold rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+                            className="text-lime hover:underline font-medium rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
                           >
                             {item.group.name}
                           </Link>{' '}
                           ({involvesMe ? 'involves your balance' : 'group member transfer'})
                         </p>
                         {hasPending && (
-                          <p className="text-xs text-woday-ink flex items-center gap-1.5 pt-1">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <p className="text-[12px] text-ink flex items-center gap-1.5 pt-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-lime" aria-hidden="true" />
                             <span>
-                              A pending record already exists for this pair. Confirm it below instead
-                              of creating a duplicate.
+                              A pending record already exists for this pair. Confirm it below
+                              instead of creating a duplicate.
                             </span>
                           </p>
                         )}
                       </div>
 
                       <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                        <span className="text-base font-bold text-woday-ink tabular-nums">
+                        <span className="text-[16px] font-semibold text-ink tabular-nums">
                           {formatMinorCurrency(item.amountMinor, item.group.currency)}
                         </span>
                         {canMarkPaid ? (
@@ -234,7 +233,7 @@ export function SettlementsPage() {
                             Mark Paid
                           </Button>
                         ) : (
-                          <span className="text-xs text-woday-muted-dark">
+                          <span className="text-[12px] text-faint">
                             Awaiting payer/recipient
                           </span>
                         )}

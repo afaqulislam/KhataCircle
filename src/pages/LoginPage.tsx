@@ -103,33 +103,33 @@ export function LoginPage() {
   const displayError = localError || authError;
 
   return (
-    <div className="min-h-screen bg-woday-dark flex flex-col justify-center px-4 py-16">
-      <div className="max-w-md w-full mx-auto">
+    <div className="min-h-screen bg-void glow-bottom-left flex flex-col justify-center px-4 py-16">
+      <div className="relative z-10 max-w-md w-full mx-auto">
         <div className="mb-8">
           <Link
             to="/"
-            className="inline-flex items-center gap-3 text-[16px] leading-[1.2] font-bold text-woday-on-dark font-display rounded-[10px] hover:text-woday-muted-light hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-on-dark transition-colors duration-200 ease-in-out"
+            className="inline-flex items-center gap-3 text-[16px] leading-[1.2] font-semibold text-ink rounded-[12px] hover:text-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors duration-200"
           >
             <BrandMark tone="light" />
             <span>KhataCircle</span>
           </Link>
-          <h1 className="mt-6 text-[30px] leading-[1.2] font-normal text-woday-on-dark font-display">
+          <h1 className="mt-6 text-[32px] leading-[1.15] tracking-[-0.02em] font-medium text-ink">
             {resetMode ? 'Reset Your Password' : 'Sign In to Your Ledger'}
           </h1>
-          <p className="mt-2 text-[14px] leading-[1.5] text-woday-muted-light">
+          <p className="mt-2 text-[14px] leading-[1.55] text-muted">
             {resetMode
               ? 'Enter your registered email and we will send a reset link.'
               : 'View your shared groups, net balances, and recent bills.'}
           </p>
         </div>
 
-        <div className="woday-card p-6 sm:p-10 space-y-5">
+        <div className="kc-card p-6 sm:p-9 space-y-5">
           {displayError && (
             <div
               role="alert"
-              className="p-4 rounded-[10px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+              className="p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{displayError}</span>
             </div>
           )}
@@ -137,9 +137,9 @@ export function LoginPage() {
           {resetSuccess && (
             <div
               role="status"
-              className="p-4 rounded-[10px] bg-woday-light border border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+              className="p-4 rounded-[14px] bg-lime-tint border border-hairline-hot flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-lime" aria-hidden="true" />
               <span>{resetSuccess}</span>
             </div>
           )}
@@ -149,18 +149,16 @@ export function LoginPage() {
               <GoogleAuthButton disabled={submitting} onClick={handleGoogleSignIn} />
 
               <div className="relative flex items-center">
-                <div className="flex-grow border-t border-woday-light" />
-                <span className="px-3 text-[12px] leading-[1.5] text-woday-muted-dark">
-                  or use email
-                </span>
-                <div className="flex-grow border-t border-woday-light" />
+                <div className="flex-grow border-t border-hairline" />
+                <span className="px-3 text-[12px] leading-[1.5] text-faint">or use email</span>
+                <div className="flex-grow border-t border-hairline" />
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                    className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
                   >
                     Email Address
                   </label>
@@ -171,7 +169,7 @@ export function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@university.edu"
-                    className="woday-input px-4 py-3"
+                    className="kc-input px-4 py-3"
                     required
                   />
                 </div>
@@ -180,7 +178,7 @@ export function LoginPage() {
                   <div className="flex items-center justify-between mb-2">
                     <label
                       htmlFor="login-password"
-                      className="block text-[12px] leading-[1.5] font-semibold text-woday-ink"
+                      className="block text-[12px] leading-[1.5] font-medium text-muted"
                     >
                       Password
                     </label>
@@ -192,7 +190,7 @@ export function LoginPage() {
                         setResetSuccess(null);
                         setResetMode(true);
                       }}
-                      className="text-[12px] leading-[1.5] font-semibold text-woday-muted-dark hover:text-woday-ink hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer"
+                      className="text-[12px] leading-[1.5] font-medium text-muted hover:text-lime rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -205,13 +203,13 @@ export function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="woday-input px-4 py-3 pr-12"
+                      className="kc-input px-4 py-3 pr-12"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-woday-muted-dark hover:text-woday-ink rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-faint hover:text-ink rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (
@@ -223,7 +221,13 @@ export function LoginPage() {
                   </div>
                 </div>
 
-                <Button type="submit" variant="primary" size="lg" loading={submitting} className="w-full">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  loading={submitting}
+                  className="w-full"
+                >
                   {submitting ? 'Signing In...' : 'Sign In'}
                 </Button>
               </form>
@@ -233,7 +237,7 @@ export function LoginPage() {
               <div>
                 <label
                   htmlFor="reset-email"
-                  className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                  className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
                 >
                   Email Address
                 </label>
@@ -244,12 +248,18 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@university.edu"
-                  className="woday-input px-4 py-3"
+                  className="kc-input px-4 py-3"
                   required
                 />
               </div>
 
-              <Button type="submit" variant="primary" size="lg" loading={submitting} className="w-full">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={submitting}
+                className="w-full"
+              >
                 {submitting ? 'Sending Link...' : 'Send Reset Link'}
               </Button>
 
@@ -261,7 +271,7 @@ export function LoginPage() {
                   setResetSuccess(null);
                   setResetMode(false);
                 }}
-                className="w-full py-2 text-[13px] font-semibold text-woday-muted-dark hover:text-woday-ink hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer"
+                className="w-full py-2 text-[13px] font-medium text-muted hover:text-lime rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors cursor-pointer"
               >
                 Back to Sign In
               </button>
@@ -269,11 +279,11 @@ export function LoginPage() {
           )}
         </div>
 
-        <p className="mt-6 text-[14px] leading-[1.5] text-woday-muted-light">
+        <p className="mt-6 text-[14px] leading-[1.5] text-muted">
           New to KhataCircle?{' '}
           <Link
             to="/register"
-            className="font-semibold text-woday-on-dark hover:text-woday-muted-light hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-on-dark transition-colors duration-200 ease-in-out"
+            className="font-medium text-lime hover:text-lime-hover hover:underline rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors"
           >
             Create an Account
           </Link>

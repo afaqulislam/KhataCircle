@@ -36,14 +36,14 @@ export function ReceiptReviewForm({
 }: ReceiptReviewFormProps) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <div className="flex items-center gap-2 text-[12px] leading-[1.5] font-semibold text-woday-ink">
+      <div className="flex items-center gap-2 text-[12px] leading-[1.5] font-medium text-lime">
         <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>Review and confirm extracted fields</span>
       </div>
 
       {result.validationWarning && (
-        <div className="p-3 rounded-[10px] bg-woday-light border border-woday-ink flex items-start gap-2 text-[12px] leading-[1.5] text-woday-ink">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="p-3 rounded-[12px] bg-lime-tint border border-hairline-hot flex items-start gap-2 text-[12px] leading-[1.5] text-ink">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-lime" aria-hidden="true" />
           <span>{result.validationWarning}</span>
         </div>
       )}
@@ -51,7 +51,7 @@ export function ReceiptReviewForm({
       <div>
         <label
           htmlFor="receipt-merchant"
-          className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+          className="block text-[12px] leading-[1.5] font-medium text-muted mb-1"
         >
           Merchant or Title
         </label>
@@ -61,7 +61,7 @@ export function ReceiptReviewForm({
           value={merchant}
           onChange={(e) => onMerchantChange(e.target.value)}
           placeholder="Enter merchant name"
-          className="woday-input px-3 py-2"
+          className="kc-input px-3 py-2"
           required
         />
       </div>
@@ -70,7 +70,7 @@ export function ReceiptReviewForm({
         <div>
           <label
             htmlFor="receipt-amount"
-            className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+            className="block text-[12px] leading-[1.5] font-medium text-muted mb-1"
           >
             Total Amount
           </label>
@@ -81,14 +81,14 @@ export function ReceiptReviewForm({
             value={amount}
             onChange={(e) => onAmountChange(e.target.value)}
             placeholder="0.00"
-            className="woday-input px-3 py-2 tabular-nums"
+            className="kc-input px-3 py-2 tabular-nums"
             required
           />
         </div>
         <div>
           <label
             htmlFor="receipt-currency"
-            className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+            className="block text-[12px] leading-[1.5] font-medium text-muted mb-1"
           >
             Currency
           </label>
@@ -98,7 +98,7 @@ export function ReceiptReviewForm({
             value={currency}
             onChange={(e) => onCurrencyChange(e.target.value.toUpperCase())}
             placeholder="e.g. PKR"
-            className="woday-input px-3 py-2"
+            className="kc-input px-3 py-2"
           />
         </div>
       </div>
@@ -107,7 +107,7 @@ export function ReceiptReviewForm({
         <div>
           <label
             htmlFor="receipt-date"
-            className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+            className="block text-[12px] leading-[1.5] font-medium text-muted mb-1"
           >
             Receipt Date
           </label>
@@ -116,13 +116,13 @@ export function ReceiptReviewForm({
             type="date"
             value={date}
             onChange={(e) => onDateChange(e.target.value)}
-            className="woday-input px-3 py-2"
+            className="kc-input px-3 py-2"
           />
         </div>
         <div>
           <label
             htmlFor="receipt-category"
-            className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+            className="block text-[12px] leading-[1.5] font-medium text-muted mb-1"
           >
             Category
           </label>
@@ -130,7 +130,7 @@ export function ReceiptReviewForm({
             id="receipt-category"
             value={category}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="woday-input px-3 py-2"
+            className="kc-input px-3 py-2"
           >
             {EXPENSE_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -142,17 +142,17 @@ export function ReceiptReviewForm({
       </div>
 
       {result.items.length > 0 && (
-        <div className="border border-woday-muted-light rounded-[10px] p-3 bg-woday-light max-h-36 overflow-y-auto">
-          <p className="text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1">
+        <div className="border border-hairline rounded-[12px] p-3 bg-surface-alt max-h-36 overflow-y-auto">
+          <p className="text-[12px] leading-[1.5] font-medium text-ink mb-1">
             Line Items ({result.items.length})
           </p>
-          <ul className="space-y-1 text-[12px] leading-[1.5] text-woday-muted-dark">
+          <ul className="space-y-1 text-[12px] leading-[1.5] text-muted">
             {result.items.map((item, idx) => (
               <li key={idx} className="flex justify-between gap-2">
                 <span className="truncate">
                   {item.quantity}x {item.name}
                 </span>
-                <span className="tabular-nums shrink-0">{item.price.toFixed(2)}</span>
+                <span className="tabular-nums shrink-0 text-ink">{item.price.toFixed(2)}</span>
               </li>
             ))}
           </ul>

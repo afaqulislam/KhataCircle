@@ -73,20 +73,18 @@ export function CreateGroupPage() {
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 woday-card p-6 sm:p-10">
-          <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
-            New Shared Ledger
-          </h2>
-          <p className="text-[14px] leading-[1.5] text-woday-muted-dark mt-2 mb-6">
+        <div className="lg:col-span-8 kc-card p-6 sm:p-9">
+          <h2 className="text-[24px] leading-[1.2] font-medium text-ink">New Shared Ledger</h2>
+          <p className="text-[14px] leading-[1.55] text-muted mt-2 mb-6">
             Choose a currency and invite registered KhataCircle members by email.
           </p>
 
           {error && (
             <div
               role="alert"
-              className="mb-6 p-4 rounded-[10px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+              className="mb-6 p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -95,7 +93,7 @@ export function CreateGroupPage() {
             <div>
               <label
                 htmlFor="grp-name"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
               >
                 Group Name
               </label>
@@ -106,7 +104,7 @@ export function CreateGroupPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Hostel Room 204, Apartment 4B, Hunza Trip"
-                className="woday-input px-4 py-3"
+                className="kc-input px-4 py-3"
                 required
               />
             </div>
@@ -114,7 +112,7 @@ export function CreateGroupPage() {
             <div>
               <label
                 htmlFor="grp-desc"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
               >
                 Description (Optional)
               </label>
@@ -125,14 +123,14 @@ export function CreateGroupPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What shared expenses will this group track?"
-                className="woday-input px-4 py-3"
+                className="kc-input px-4 py-3"
               />
             </div>
 
             <div>
               <label
                 htmlFor="grp-currency"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
               >
                 Group Currency
               </label>
@@ -140,7 +138,7 @@ export function CreateGroupPage() {
                 id="grp-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="woday-input sm:w-72 px-4 py-3"
+                className="kc-input sm:w-72 px-4 py-3"
               >
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -153,7 +151,7 @@ export function CreateGroupPage() {
             <div>
               <label
                 htmlFor="grp-members"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
               >
                 Invite Members by Email (Optional)
               </label>
@@ -170,30 +168,30 @@ export function CreateGroupPage() {
                     }
                   }}
                   placeholder="friend@university.edu"
-                  className="woday-input flex-1 px-4 py-3"
+                  className="kc-input flex-1 px-4 py-3"
                 />
                 <Button type="button" variant="secondary" onClick={handleAddEmailChip}>
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Add</span>
                 </Button>
               </div>
-              <p className="mt-2 text-[12px] leading-[1.5] text-woday-muted-dark">
-                Invited friends must already have a KhataCircle account. You can add members later as
-                well.
+              <p className="mt-2 text-[12px] leading-[1.5] text-faint">
+                Invited friends must already have a KhataCircle account. You can add members later
+                as well.
               </p>
 
               {memberEmails.length > 0 && (
-                <ul className="mt-3 divide-y divide-woday-light border border-woday-muted-light rounded-[10px]">
+                <ul className="mt-3 divide-y divide-hairline border border-hairline rounded-[14px] overflow-hidden bg-surface-alt">
                   {memberEmails.map((em) => (
                     <li
                       key={em}
                       className="px-4 py-3 flex items-center justify-between text-[14px] leading-[1.5]"
                     >
-                      <span className="text-woday-ink truncate">{em}</span>
+                      <span className="text-ink truncate">{em}</span>
                       <button
                         type="button"
                         onClick={() => setMemberEmails((prev) => prev.filter((x) => x !== em))}
-                        className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-woday-muted-dark hover:text-woday-ink rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer"
+                        className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-faint hover:text-ink rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors cursor-pointer"
                         aria-label={`Remove ${em}`}
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
@@ -204,7 +202,7 @@ export function CreateGroupPage() {
               )}
             </div>
 
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-woday-light">
+            <div className="pt-4 flex items-center justify-end gap-3 border-t border-hairline">
               <Link to="/groups" className={getButtonClasses('secondary', 'md')}>
                 Cancel
               </Link>

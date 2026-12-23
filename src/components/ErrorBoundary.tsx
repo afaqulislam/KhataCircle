@@ -29,23 +29,21 @@ export class ErrorBoundary extends React.Component<
   override render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-woday-dark flex items-center justify-center p-6">
-          <div className="max-w-md w-full woday-card p-8 sm:p-10">
+        <div className="min-h-screen bg-void glow-bottom-left flex items-center justify-center p-6">
+          <div className="relative z-10 max-w-md w-full kc-card p-8 sm:p-10">
             <div className="flex items-center gap-3 mb-6">
-              <BrandMark tone="dark" />
-              <span className="text-[16px] leading-[1.2] font-bold text-woday-ink font-display">
+              <BrandMark tone="light" />
+              <span className="text-[16px] leading-[1.2] font-semibold text-ink">
                 KhataCircle
               </span>
             </div>
-            <div className="flex items-center gap-3 text-woday-ink mb-3">
-              <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <h1 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
+            <div className="flex items-center gap-3 text-ink mb-3">
+              <AlertTriangle className="w-5 h-5 shrink-0 text-lime" aria-hidden="true" />
+              <h1 className="text-[24px] leading-[1.2] font-medium text-ink">
                 Something Interrupted This View
               </h1>
             </div>
-            <p className="text-[14px] text-woday-muted-dark leading-[1.5] mb-6">
-              {this.state.message}
-            </p>
+            <p className="text-[14px] text-muted leading-[1.55] mb-6">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.assign('/dashboard')}

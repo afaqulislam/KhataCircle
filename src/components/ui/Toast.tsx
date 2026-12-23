@@ -49,25 +49,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 : Info;
           const tone =
             toast.variant === 'error'
-              ? 'bg-woday-surface text-woday-ink border-2 border-woday-dark'
-              : 'bg-woday-dark text-woday-on-dark border border-woday-dark';
-          const closeTone =
-            toast.variant === 'error'
-              ? 'text-woday-muted-dark hover:text-woday-ink focus-visible:outline-woday-dark'
-              : 'text-woday-muted-light hover:text-woday-on-dark focus-visible:outline-woday-on-dark';
+              ? 'bg-card-raised text-ink border border-white/40'
+              : 'bg-card-raised text-ink border border-hairline-hot';
 
           return (
             <div
               key={toast.id}
               role="status"
-              className={`pointer-events-auto flex items-start gap-3 px-4 py-4 rounded-[20px] ${tone} transition-opacity duration-[400ms] ease-out`}
+              className={`pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-[18px] ${tone} transition-opacity duration-300`}
             >
-              <Icon className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <Icon
+                className={`w-4 h-4 shrink-0 mt-0.5 ${toast.variant === 'error' ? 'text-ink' : 'text-lime'}`}
+                aria-hidden="true"
+              />
               <p className="text-[14px] leading-[1.5] flex-1">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className={`min-w-[36px] min-h-[36px] -mr-1 -my-1 inline-flex items-center justify-center rounded-[10px] transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer ${closeTone}`}
+                className="min-w-[34px] min-h-[34px] -mr-1 -my-1 inline-flex items-center justify-center text-muted hover:text-ink rounded-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" aria-hidden="true" />

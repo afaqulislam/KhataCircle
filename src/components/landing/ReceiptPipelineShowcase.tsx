@@ -100,15 +100,13 @@ export function ReceiptPipelineShowcase() {
   }, [activeReceipt.totalMinor, selectedMembers]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-8">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+    <div className="space-y-8">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div>
-          <p className="text-[14px] leading-[1.5] font-semibold text-woday-muted-dark mb-2">
-            Receipt-to-Ledger Pipeline
-          </p>
-          <h2 className="text-[30px] sm:text-[48px] leading-[1.12] font-normal text-woday-ink font-display max-w-[18ch]">
-            Paper Receipts Straight Into Exact Splits
-          </h2>
+          <span className="kc-chip-lime inline-block mb-3">Receipt Engine</span>
+          <h3 className="text-[28px] sm:text-[36px] leading-[1.15] font-semibold text-ink font-display">
+            Paper Receipts Straight Into <span className="text-lime">Exact Splits</span>
+          </h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -131,43 +129,43 @@ export function ReceiptPipelineShowcase() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-6 woday-card p-6 sm:p-8 border border-woday-muted-light/25 flex flex-col justify-between">
+        <div className="lg:col-span-6 kc-card p-6 sm:p-8 flex flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-4 pb-5 border-b border-woday-light">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-hairline">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[10px] bg-woday-light flex items-center justify-center shrink-0">
-                  <ReceiptText className="w-5 h-5 text-woday-ink" aria-hidden="true" />
+                <div className="w-11 h-11 rounded-[14px] bg-card-raised border border-hairline-hot flex items-center justify-center shrink-0">
+                  <ReceiptText className="w-5 h-5 text-lime" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-[16px] leading-[1.3] font-semibold text-woday-ink font-display">
+                  <p className="text-[17px] leading-[1.3] font-semibold text-ink font-display">
                     {activeReceipt.merchant}
                   </p>
-                  <p className="text-[12px] leading-[1.5] text-woday-muted-dark tabular-nums">
+                  <p className="text-[12px] text-muted tabular-nums mt-0.5">
                     {activeReceipt.date} · {activeReceipt.category}
                   </p>
                 </div>
               </div>
-              <span className="text-[12px] leading-[1.5] font-semibold text-woday-muted-dark">
+              <span className="text-[12px] font-semibold text-lime whitespace-nowrap">
                 Reviewed Draft
               </span>
             </div>
 
-            <div className="divide-y divide-woday-light my-4">
+            <div className="divide-y divide-hairline my-4">
               {activeReceipt.items.map((item) => (
                 <div
                   key={item.name}
-                  className="py-3 flex items-center justify-between gap-4 text-[14px] leading-[1.5]"
+                  className="py-3.5 flex items-center justify-between gap-4 text-[14px]"
                 >
-                  <span className="text-woday-ink">{item.name}</span>
-                  <span className="tabular-nums font-semibold text-woday-ink shrink-0">
+                  <span className="text-ink">{item.name}</span>
+                  <span className="tabular-nums font-semibold text-ink shrink-0">
                     {formatMinorCurrency(item.amountMinor, activeReceipt.currency)}
                   </span>
                 </div>
               ))}
               {activeReceipt.taxMinor > 0 && (
-                <div className="py-3 flex items-center justify-between gap-4 text-[14px] leading-[1.5]">
-                  <span className="text-woday-muted-dark">Tax &amp; charges</span>
-                  <span className="tabular-nums font-semibold text-woday-muted-dark shrink-0">
+                <div className="py-3.5 flex items-center justify-between gap-4 text-[14px]">
+                  <span className="text-muted">Tax &amp; charges</span>
+                  <span className="tabular-nums font-semibold text-muted shrink-0">
                     {formatMinorCurrency(activeReceipt.taxMinor, activeReceipt.currency)}
                   </span>
                 </div>
@@ -175,62 +173,56 @@ export function ReceiptPipelineShowcase() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-woday-dark flex items-center justify-between gap-4">
-            <div>
-              <p className="text-[12px] leading-[1.5] text-woday-muted-dark">
-                Extracted Total ({activeReceipt.totalMinor.toLocaleString('en-US')} minor units)
-              </p>
-            </div>
-            <p className="text-[22px] leading-[1.2] font-bold text-woday-ink font-display tabular-nums">
+          <div className="pt-4 border-t border-hairline-strong flex items-center justify-between gap-4">
+            <p className="text-[12px] text-muted">
+              Extracted total ({activeReceipt.totalMinor.toLocaleString('en-US')} minor units)
+            </p>
+            <p className="text-[22px] leading-[1.2] font-semibold text-ink font-display tabular-nums">
               {formatMinorCurrency(activeReceipt.totalMinor, activeReceipt.currency)}
             </p>
           </div>
         </div>
 
-        <div className="lg:col-span-6 woday-dark-block p-6 sm:p-8 flex flex-col justify-between">
+        <div className="lg:col-span-6 kc-course-card p-6 sm:p-8 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between gap-4 pb-5 border-b border-woday-muted-dark/40">
-              <div>
-                <p className="text-[16px] leading-[1.3] font-semibold text-woday-on-dark font-display">
-                  Deterministic Minor-Unit Split
-                </p>
-                <p className="text-[12px] leading-[1.5] text-woday-muted-light mt-1">
-                  Sorted remainder rule assigns +0.01 only where division leaves remainder paisa.
-                </p>
-              </div>
+            <div className="pb-5 border-b border-hairline">
+              <p className="text-[17px] leading-[1.3] font-semibold text-ink font-display">
+                Deterministic Minor-Unit Split
+              </p>
+              <p className="text-[13px] text-muted mt-1">
+                Remainder rule assigns +0.01 only where integer division leaves leftover paisa.
+              </p>
             </div>
 
-            <div className="my-5 p-4 rounded-[20px] border border-woday-muted-dark/40 bg-woday-btn-active">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] leading-[1.5] text-woday-muted-light tabular-nums">
+            <div className="my-5 p-4 rounded-[16px] border border-hairline bg-card-raised">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted tabular-nums">
                 <span>
                   Base share: {formatMinorCurrency(allocation.baseShare, activeReceipt.currency)}
                 </span>
-                <span>
-                  Remainder minor units: {allocation.remainder} of {selectedMembers.length}
+                <span className="text-lime font-semibold">
+                  Remainder: {allocation.remainder} of {selectedMembers.length}
                 </span>
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {selectedMembers.map((member, index) => {
                 const memberShare = allocation.splits[member.uid] ?? 0;
                 const getsRemainder = index < allocation.remainder;
                 return (
                   <div
                     key={member.uid}
-                    className="px-4 py-3 rounded-[10px] border border-woday-muted-dark/40 flex items-center justify-between gap-4"
+                    className="px-4 py-3.5 rounded-[14px] border border-hairline bg-surface flex items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-[14px] leading-[1.5] font-semibold text-woday-on-dark">
-                        {member.name}
-                      </span>
+                      <span className="text-[14px] font-semibold text-ink">{member.name}</span>
                       {getsRemainder && (
-                        <span className="text-[12px] leading-[1.4] text-woday-muted-light tabular-nums">
+                        <span className="text-[12px] text-lime tabular-nums">
                           +0.01 remainder
                         </span>
                       )}
                     </div>
-                    <span className="text-[14px] leading-[1.5] font-bold text-woday-on-dark tabular-nums font-display">
+                    <span className="text-[15px] font-semibold text-ink tabular-nums font-display">
                       {formatMinorCurrency(memberShare, activeReceipt.currency)}
                     </span>
                   </div>
@@ -239,10 +231,10 @@ export function ReceiptPipelineShowcase() {
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-woday-muted-dark/40 flex items-center justify-between gap-4 text-[12px] leading-[1.5]">
-            <span className="text-woday-muted-light">Sum of member shares</span>
-            <span className="font-bold text-woday-on-dark tabular-nums">
-              {formatMinorCurrency(allocation.sumMinor, activeReceipt.currency)} (Exact match)
+          <div className="mt-6 pt-4 border-t border-hairline flex items-center justify-between gap-4 text-[13px]">
+            <span className="text-muted">Sum of member shares</span>
+            <span className="font-semibold text-lime tabular-nums">
+              {formatMinorCurrency(allocation.sumMinor, activeReceipt.currency)} · Exact match
             </span>
           </div>
         </div>

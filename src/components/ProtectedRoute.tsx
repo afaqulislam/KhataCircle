@@ -10,16 +10,16 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-woday-light flex items-center justify-center p-6">
+      <div className="min-h-screen bg-void flex items-center justify-center p-6">
         <div
           role="status"
           aria-busy="true"
           aria-label="Checking your session"
-          className="woday-card px-8 py-6 flex flex-col items-center gap-3"
+          className="kc-card px-8 py-6 flex flex-col items-center gap-3"
         >
-          <BrandMark tone="dark" />
-          <div className="flex items-center gap-2 text-[14px] leading-[1.5] text-woday-muted-dark mt-1">
-            <Loader2 className="w-4 h-4 animate-spin text-woday-ink" aria-hidden="true" />
+          <BrandMark tone="light" />
+          <div className="flex items-center gap-2 text-[14px] leading-[1.5] text-muted mt-1">
+            <Loader2 className="w-4 h-4 animate-spin text-lime" aria-hidden="true" />
             <span>Checking your session</span>
           </div>
         </div>

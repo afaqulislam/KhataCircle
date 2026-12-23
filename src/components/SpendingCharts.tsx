@@ -69,16 +69,17 @@ export function SpendingCharts({
 
   if (currencyExpenses.length === 0) {
     return (
-      <div className="woday-card p-6 flex items-center gap-4">
-        <div className="w-10 h-10 rounded-[10px] bg-woday-light flex items-center justify-center shrink-0">
-          <BarChart3 className="w-5 h-5 text-woday-ink" aria-hidden="true" />
+      <div className="kc-card p-6 flex items-center gap-4">
+        <div className="w-10 h-10 rounded-[12px] bg-lime-tint border border-hairline-hot flex items-center justify-center shrink-0">
+          <BarChart3 className="w-5 h-5 text-lime" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
+          <h2 className="text-[18px] leading-[1.2] font-medium text-ink">
             Spending Analytics ({currency})
           </h2>
-          <p className="text-[14px] leading-[1.5] text-woday-muted-dark mt-1">
-            Daily spending totals and category shares appear here once you record bills in {currency}.
+          <p className="text-[13px] leading-[1.5] text-muted mt-1">
+            Daily spending totals and category shares appear here once you record bills in{' '}
+            {currency}.
           </p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 const AVATAR_TONES = [
-  'bg-woday-dark text-woday-on-dark border-woday-dark',
-  'bg-woday-light text-woday-ink border-woday-muted-light',
-  'bg-woday-surface text-woday-ink border-woday-ink',
+  'bg-lime-tint text-lime border-hairline-hot',
+  'bg-card-raised text-ink border-hairline-strong',
+  'bg-lime text-black border-lime',
 ];
 
 function getInitials(name: string): string {
@@ -31,17 +31,17 @@ export function MemberAvatar({
   const tone = AVATAR_TONES[getToneIndex(uid || name)];
   const dims =
     size === 'xs'
-      ? 'w-6 h-6 text-[12px] leading-[1.5]'
+      ? 'w-6 h-6 text-[10px]'
       : size === 'sm'
-        ? 'w-8 h-8 text-[12px] leading-[1.5]'
+        ? 'w-8 h-8 text-[12px]'
         : size === 'lg'
-          ? 'w-12 h-12 text-[14px] leading-[1.5]'
-          : 'w-8 h-8 text-[12px] leading-[1.5]';
+          ? 'w-12 h-12 text-[14px]'
+          : 'w-9 h-9 text-[12px]';
 
   return (
     <span
       title={name}
-      className={`inline-flex items-center justify-center rounded-[120px] border font-semibold shrink-0 select-none ${dims} ${tone}`}
+      className={`inline-flex items-center justify-center rounded-full border font-semibold shrink-0 select-none ${dims} ${tone}`}
     >
       {getInitials(name)}
     </span>
@@ -60,14 +60,14 @@ export function MemberAvatarStack({
 
   return (
     <div className="flex items-center">
-      <div className="flex -space-x-2">
+      <div className="flex -space-x-2.5">
         {visible.map((m) => (
-          <div key={m.uid} className="rounded-[120px] ring-2 ring-woday-surface">
+          <div key={m.uid} className="rounded-full ring-2 ring-card">
             <MemberAvatar uid={m.uid} name={m.name} size="sm" />
           </div>
         ))}
         {overflow > 0 && (
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-[120px] bg-woday-light border border-woday-muted-light text-[12px] leading-[1.5] font-semibold text-woday-ink ring-2 ring-woday-surface">
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-card-raised border border-hairline text-[12px] font-semibold text-ink ring-2 ring-card">
             +{overflow}
           </span>
         )}

@@ -54,7 +54,9 @@ export function RegisterPage() {
       });
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setLocalError(formatUserFacingError(err, 'Unable to create account right now. Please try again.'));
+      setLocalError(
+        formatUserFacingError(err, 'Unable to create account right now. Please try again.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -77,31 +79,31 @@ export function RegisterPage() {
   const displayError = localError || authError;
 
   return (
-    <div className="min-h-screen bg-woday-dark flex flex-col justify-center px-4 py-16">
-      <div className="max-w-md w-full mx-auto">
+    <div className="min-h-screen bg-void glow-bottom-left flex flex-col justify-center px-4 py-16">
+      <div className="relative z-10 max-w-md w-full mx-auto">
         <div className="mb-8">
           <Link
             to="/"
-            className="inline-flex items-center gap-3 text-[16px] leading-[1.2] font-bold text-woday-on-dark font-display rounded-[10px] hover:text-woday-muted-light hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-on-dark transition-colors duration-200 ease-in-out"
+            className="inline-flex items-center gap-3 text-[16px] leading-[1.2] font-semibold text-ink rounded-[12px] hover:text-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors duration-200"
           >
             <BrandMark tone="light" />
             <span>KhataCircle</span>
           </Link>
-          <h1 className="mt-6 text-[30px] leading-[1.2] font-normal text-woday-on-dark font-display">
+          <h1 className="mt-6 text-[32px] leading-[1.15] tracking-[-0.02em] font-medium text-ink">
             Create Your Account
           </h1>
-          <p className="mt-2 text-[14px] leading-[1.5] text-woday-muted-light">
+          <p className="mt-2 text-[14px] leading-[1.55] text-muted">
             Set up a shared ledger for your room, apartment, or friend group.
           </p>
         </div>
 
-        <div className="woday-card p-6 sm:p-10 space-y-5">
+        <div className="kc-card p-6 sm:p-9 space-y-5">
           {displayError && (
             <div
               role="alert"
-              className="p-4 rounded-[10px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+              className="p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{displayError}</span>
             </div>
           )}
@@ -109,18 +111,18 @@ export function RegisterPage() {
           <GoogleAuthButton disabled={submitting} onClick={handleGoogleSignUp} />
 
           <div className="relative flex items-center">
-            <div className="flex-grow border-t border-woday-light" />
-            <span className="px-3 text-[12px] leading-[1.5] text-woday-muted-dark">
+            <div className="flex-grow border-t border-hairline" />
+            <span className="px-3 text-[12px] leading-[1.5] text-faint">
               or register with email
             </span>
-            <div className="flex-grow border-t border-woday-light" />
+            <div className="flex-grow border-t border-hairline" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="reg-name"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
               >
                 Full Name
               </label>
@@ -132,7 +134,7 @@ export function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Ayesha Khan"
-                className="woday-input px-4 py-3"
+                className="kc-input px-4 py-3"
                 required
               />
             </div>
@@ -140,7 +142,7 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="reg-email"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
               >
                 Email Address
               </label>
@@ -152,7 +154,7 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@university.edu"
-                className="woday-input px-4 py-3"
+                className="kc-input px-4 py-3"
                 required
               />
             </div>
@@ -161,7 +163,7 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="reg-password"
-                  className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                  className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
                 >
                   Password
                 </label>
@@ -174,13 +176,13 @@ export function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min. 6 characters"
-                    className="woday-input px-4 py-3 pr-10"
+                    className="kc-input px-4 py-3 pr-10"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-woday-muted-dark hover:text-woday-ink rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-faint hover:text-ink rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors cursor-pointer"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? (
@@ -195,7 +197,7 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="reg-currency"
-                  className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-2"
+                  className="block text-[12px] leading-[1.5] font-medium text-muted mb-2"
                 >
                   Default Currency
                 </label>
@@ -203,7 +205,7 @@ export function RegisterPage() {
                   id="reg-currency"
                   value={defaultCurrency}
                   onChange={(e) => setDefaultCurrency(e.target.value as CurrencyCode)}
-                  className="woday-input px-4 py-3"
+                  className="kc-input px-4 py-3"
                 >
                   {SUPPORTED_CURRENCIES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -214,17 +216,23 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <Button type="submit" variant="primary" size="lg" loading={submitting} className="w-full">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={submitting}
+              className="w-full"
+            >
               {submitting ? 'Creating Account...' : 'Create Account'}
             </Button>
           </form>
         </div>
 
-        <p className="mt-6 text-[14px] leading-[1.5] text-woday-muted-light">
+        <p className="mt-6 text-[14px] leading-[1.5] text-muted">
           Already have an account?{' '}
           <Link
             to="/login"
-            className="font-semibold text-woday-on-dark hover:text-woday-muted-light hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-on-dark transition-colors duration-200 ease-in-out"
+            className="font-medium text-lime hover:text-lime-hover hover:underline rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors"
           >
             Sign In
           </Link>

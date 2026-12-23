@@ -120,12 +120,12 @@ export function DashboardPage() {
       <div className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="text-[30px] leading-[1.2] font-normal text-woday-ink font-display">
+            <h2 className="text-[30px] leading-[1.15] tracking-[-0.02em] font-medium text-ink">
               {getGreeting()}, {firstName}
             </h2>
-            <p className="mt-1 text-[14px] leading-[1.5] text-woday-muted-dark">
+            <p className="mt-1.5 text-[14px] leading-[1.5] text-muted">
               Balances across{' '}
-              <span className="font-semibold text-woday-ink tabular-nums">
+              <span className="font-semibold text-lime tabular-nums">
                 {stats.activeGroupsCount}
               </span>{' '}
               active {stats.activeGroupsCount === 1 ? 'group' : 'groups'}.
@@ -146,9 +146,9 @@ export function DashboardPage() {
         {dataError && (
           <div
             role="alert"
-            className="p-4 rounded-[10px] bg-woday-surface border-2 border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+            className="p-4 rounded-[16px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
             <span>{dataError}</span>
           </div>
         )}
@@ -184,14 +184,14 @@ export function DashboardPage() {
               />
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <section className="lg:col-span-7 woday-card overflow-hidden">
-                  <div className="px-6 py-4 border-b border-woday-light flex items-center justify-between">
-                    <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
+                <section className="lg:col-span-7 kc-card overflow-hidden">
+                  <div className="px-6 py-4 border-b border-hairline flex items-center justify-between">
+                    <h2 className="text-[20px] leading-[1.2] font-medium text-ink">
                       Recent Transactions
                     </h2>
                     <Link
                       to="/history"
-                      className="text-[14px] leading-[1.5] font-semibold text-woday-ink hover:text-woday-muted-dark hover:underline whitespace-nowrap rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark transition-colors duration-200 ease-in-out"
+                      className="text-[13px] leading-[1.5] font-medium text-lime hover:text-lime-hover hover:underline whitespace-nowrap rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors"
                     >
                       View All
                     </Link>
@@ -199,19 +199,19 @@ export function DashboardPage() {
 
                   {recentExpenses.length === 0 ? (
                     <div className="p-8 text-center">
-                      <p className="text-[14px] leading-[1.5] text-woday-muted-dark">
-                        No bills recorded yet.
+                      <p className="text-[14px] leading-[1.5] text-muted">
+                        No {activeCurrency} bills recorded yet.
                       </p>
                       <Link
                         to="/expenses/new"
-                        className="mt-3 inline-flex items-center gap-2 text-[14px] leading-[1.5] font-semibold text-woday-ink hover:text-woday-muted-dark hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+                        className="mt-3 inline-flex items-center gap-2 text-[14px] leading-[1.5] font-medium text-lime hover:text-lime-hover hover:underline rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
                       >
                         <Plus className="w-4 h-4" aria-hidden="true" />
                         <span>Record First Expense</span>
                       </Link>
                     </div>
                   ) : (
-                    <div className="divide-y divide-woday-light">
+                    <div className="divide-y divide-hairline">
                       {recentExpenses.map((exp) => {
                         const grp = groupMap.get(exp.groupId);
                         const payerName =
@@ -222,24 +222,24 @@ export function DashboardPage() {
                           <Link
                             key={exp.id}
                             to={`/expenses/${exp.id}`}
-                            className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-woday-light transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+                            className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-card-raised/70 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <CategoryIcon category={exp.category} />
                               <div className="min-w-0">
-                                <p className="text-[14px] leading-[1.5] font-semibold text-woday-ink truncate">
+                                <p className="text-[14px] leading-[1.5] font-medium text-ink truncate">
                                   {exp.title}
                                 </p>
-                                <p className="text-[12px] leading-[1.5] text-woday-muted-dark mt-1 truncate">
+                                <p className="text-[12px] leading-[1.5] text-faint mt-0.5 truncate">
                                   Paid by {payerName} in {grp?.name || 'Group'}
                                 </p>
                               </div>
                             </div>
                             <div className="text-right shrink-0">
-                              <p className="text-[14px] leading-[1.5] font-bold text-woday-ink tabular-nums">
+                              <p className="text-[14px] leading-[1.5] font-semibold text-ink tabular-nums">
                                 {formatMinorCurrency(exp.amountMinor, exp.currency)}
                               </p>
-                              <p className="text-[12px] leading-[1.5] tabular-nums text-woday-muted-dark mt-1">
+                              <p className="text-[12px] leading-[1.5] tabular-nums text-faint mt-0.5">
                                 {exp.expenseDate}
                               </p>
                             </div>
@@ -250,25 +250,25 @@ export function DashboardPage() {
                   )}
                 </section>
 
-                <section className="lg:col-span-5 woday-card overflow-hidden">
-                  <div className="px-6 py-4 border-b border-woday-light flex items-center justify-between">
-                    <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
+                <section className="lg:col-span-5 kc-card overflow-hidden">
+                  <div className="px-6 py-4 border-b border-hairline flex items-center justify-between">
+                    <h2 className="text-[20px] leading-[1.2] font-medium text-ink">
                       Recent Activity
                     </h2>
                     <Link
                       to="/settlements"
-                      className="text-[14px] leading-[1.5] font-semibold text-woday-ink hover:text-woday-muted-dark hover:underline whitespace-nowrap rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark transition-colors duration-200 ease-in-out"
+                      className="text-[13px] leading-[1.5] font-medium text-lime hover:text-lime-hover hover:underline whitespace-nowrap rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime transition-colors"
                     >
                       Settlements
                     </Link>
                   </div>
 
                   {recentActivities.length === 0 ? (
-                    <div className="p-8 text-center text-[14px] leading-[1.5] text-woday-muted-dark">
+                    <div className="p-8 text-center text-[14px] leading-[1.5] text-muted">
                       Activity updates appear here as bills and settlements are logged.
                     </div>
                   ) : (
-                    <div className="divide-y divide-woday-light">
+                    <div className="divide-y divide-hairline">
                       {recentActivities.map((act) => {
                         const grp = groupMap.get(act.groupId);
                         const dateLabel = act.createdAt?.toDate
@@ -276,10 +276,8 @@ export function DashboardPage() {
                           : 'Just now';
                         return (
                           <div key={act.id} className="px-6 py-4">
-                            <p className="text-[14px] leading-[1.5] text-woday-ink">
-                              {act.summary}
-                            </p>
-                            <div className="flex items-center justify-between gap-2 text-[12px] leading-[1.5] text-woday-muted-dark mt-1">
+                            <p className="text-[14px] leading-[1.5] text-ink">{act.summary}</p>
+                            <div className="flex items-center justify-between gap-2 text-[12px] leading-[1.5] text-faint mt-1">
                               <span className="truncate">
                                 {grp?.name || 'Group'} ({act.actorName})
                               </span>

@@ -45,13 +45,13 @@ export function SegmentedTabs<T extends string>({
   };
 
   const paddingClass =
-    size === 'md' ? 'px-4 py-2 min-h-[36px]' : 'px-3 py-2 min-h-[32px]';
+    size === 'md' ? 'px-5 py-2.5 min-h-[40px]' : 'px-3.5 py-2 min-h-[34px]';
 
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 p-1 bg-woday-light rounded-[20px] ${className}`.trim()}
+      className={`inline-flex items-center gap-1 p-1.5 bg-card border border-hairline rounded-[18px] ${className}`.trim()}
     >
       {options.map((opt, idx) => {
         const selected = opt.id === value;
@@ -67,10 +67,10 @@ export function SegmentedTabs<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(opt.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`${paddingClass} text-[12px] leading-[1.5] font-semibold rounded-[10px] transition-[background-color,color] duration-200 ease-in-out whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer ${
+            className={`${paddingClass} text-[13px] leading-none font-semibold rounded-[12px] transition-[background-color,color] duration-200 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime cursor-pointer ${
               selected
-                ? 'bg-woday-dark text-woday-on-dark'
-                : 'text-woday-muted-dark hover:text-woday-ink'
+                ? 'bg-card-raised text-lime'
+                : 'text-muted hover:text-ink hover:bg-white/[0.06]'
             }`}
           >
             {opt.label}

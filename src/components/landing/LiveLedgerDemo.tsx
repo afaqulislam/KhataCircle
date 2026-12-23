@@ -144,6 +144,8 @@ const CURRENCIES: readonly { id: CurrencyCode; label: string }[] = [
   { id: 'USD', label: 'USD' },
   { id: 'GBP', label: 'GBP' },
   { id: 'EUR', label: 'EUR' },
+  { id: 'AED', label: 'AED' },
+  { id: 'SAR', label: 'SAR' },
 ];
 
 export function LiveLedgerDemo() {
@@ -166,7 +168,6 @@ export function LiveLedgerDemo() {
   );
 
   const activeCurrency: CurrencyCode = currencyOverride ?? activeScenario.currency;
-
   const activeCustomBills = customBillsByScenario[activeScenario.id] ?? [];
   const activeSettlements = settledByScenario[activeScenario.id] ?? [];
 
@@ -376,8 +377,8 @@ export function LiveLedgerDemo() {
   };
 
   return (
-    <div className="lg:col-span-7 bg-woday-surface text-woday-ink rounded-[30px] overflow-hidden border border-woday-muted-dark/20">
-      <div className="px-5 sm:px-6 py-4 border-b border-woday-light flex flex-wrap items-center justify-between gap-3">
+    <div className="kc-card overflow-hidden">
+      <div className="px-5 sm:px-6 py-4 border-b border-hairline flex flex-wrap items-center justify-between gap-3 bg-surface">
         <SegmentedTabs
           ariaLabel="Sample group scenarios"
           options={DEMO_SCENARIOS.map((sc) => ({ id: sc.id, label: sc.label }))}
@@ -386,11 +387,11 @@ export function LiveLedgerDemo() {
           className="max-w-full overflow-x-auto"
         />
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2 ml-auto flex-wrap">
           <div
             role="group"
             aria-label="Preview currency"
-            className="inline-flex items-center bg-woday-light rounded-[10px] p-1"
+            className="inline-flex items-center bg-card-alt border border-hairline rounded-[14px] p-1"
           >
             {CURRENCIES.map((cur) => {
               const selected = activeCurrency === cur.id;
@@ -399,10 +400,10 @@ export function LiveLedgerDemo() {
                   key={cur.id}
                   type="button"
                   onClick={() => setCurrencyOverride(cur.id)}
-                  className={`px-2 py-1 text-[12px] leading-[1.2] font-semibold rounded-[10px] transition-colors duration-200 ease-in-out cursor-pointer ${
+                  className={`px-2.5 py-1.5 text-[12px] leading-none font-semibold rounded-[10px] transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-woday-dark text-woday-on-dark'
-                      : 'text-woday-muted-dark hover:text-woday-ink'
+                      ? 'bg-lime text-black'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {cur.label}
@@ -415,7 +416,7 @@ export function LiveLedgerDemo() {
             <button
               type="button"
               onClick={handleResetScenario}
-              className="inline-flex items-center gap-1 px-2 py-1 min-h-[32px] text-[12px] leading-[1.2] font-semibold text-woday-muted-dark hover:text-woday-ink hover:bg-woday-light rounded-[10px] transition-colors duration-200 ease-in-out cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-[12px] font-semibold text-muted hover:text-ink hover:bg-white/[0.06] rounded-[12px] transition-colors cursor-pointer"
               title="Reset scenario to defaults"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -425,9 +426,9 @@ export function LiveLedgerDemo() {
         </div>
       </div>
 
-      <div className="px-5 sm:px-6 py-3 bg-woday-light/60 border-b border-woday-light flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] leading-[1.5] text-woday-muted-dark">
-          Click any payer or member initials to test live split recalculations.
+      <div className="px-5 sm:px-6 py-3.5 bg-card-alt border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] text-muted">
+          Click any payer or member pill to recalculate integer splits and transfers live.
         </p>
         <button
           type="button"
@@ -436,7 +437,7 @@ export function LiveLedgerDemo() {
             setNewPayer(activeScenario.members[0].uid);
             setFormError('');
           }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] text-[12px] leading-[1.2] font-semibold bg-woday-dark text-woday-on-dark hover:bg-woday-btn-hover rounded-[10px] transition-colors duration-200 ease-in-out cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] text-[12px] font-semibold bg-lime text-black hover:bg-lime-hover rounded-[12px] transition-colors cursor-pointer whitespace-nowrap"
         >
           {showAddForm ? (
             <>
@@ -455,13 +456,13 @@ export function LiveLedgerDemo() {
       {showAddForm && (
         <form
           onSubmit={handleAddBillSubmit}
-          className="px-5 sm:px-6 py-4 bg-woday-light border-b border-woday-muted-light/25 space-y-3"
+          className="px-5 sm:px-6 py-5 bg-surface border-b border-hairline space-y-3"
         >
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5">
               <label
                 htmlFor="demo-bill-title"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+                className="block text-[12px] font-semibold text-ink mb-1.5"
               >
                 Bill Description
               </label>
@@ -472,13 +473,13 @@ export function LiveLedgerDemo() {
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g. Internet recharge"
                 maxLength={48}
-                className="woday-input px-3 py-2 min-h-[40px]"
+                className="kc-input px-3.5 py-2.5 min-h-[42px]"
               />
             </div>
             <div className="sm:col-span-4">
               <label
                 htmlFor="demo-bill-amount"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+                className="block text-[12px] font-semibold text-ink mb-1.5"
               >
                 Amount ({activeCurrency})
               </label>
@@ -489,13 +490,13 @@ export function LiveLedgerDemo() {
                 value={newAmount}
                 onChange={(e) => setNewAmount(e.target.value)}
                 placeholder="e.g. 1800.00"
-                className="woday-input px-3 py-2 min-h-[40px] tabular-nums"
+                className="kc-input px-3.5 py-2.5 min-h-[42px] tabular-nums"
               />
             </div>
             <div className="sm:col-span-3">
               <label
                 htmlFor="demo-bill-payer"
-                className="block text-[12px] leading-[1.5] font-semibold text-woday-ink mb-1"
+                className="block text-[12px] font-semibold text-ink mb-1.5"
               >
                 Paid By
               </label>
@@ -503,7 +504,7 @@ export function LiveLedgerDemo() {
                 id="demo-bill-payer"
                 value={newPayer || activeScenario.members[0].uid}
                 onChange={(e) => setNewPayer(e.target.value)}
-                className="woday-input px-3 py-2 min-h-[40px]"
+                className="kc-input px-3.5 py-2.5 min-h-[42px]"
               >
                 {activeScenario.members.map((m) => (
                   <option key={m.uid} value={m.uid}>
@@ -514,17 +515,17 @@ export function LiveLedgerDemo() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             {formError ? (
-              <p className="text-[12px] leading-[1.5] font-semibold text-woday-ink">{formError}</p>
+              <p className="text-[12px] font-semibold text-ink">{formError}</p>
             ) : (
-              <p className="text-[12px] leading-[1.5] text-woday-muted-dark">
+              <p className="text-[12px] text-muted">
                 Splits equally across all {activeScenario.members.length} members in integer minor units.
               </p>
             )}
             <button
               type="submit"
-              className="px-4 py-2 min-h-[36px] text-[12px] leading-[1.2] font-semibold bg-woday-dark text-woday-on-dark hover:bg-woday-btn-hover rounded-[10px] transition-colors duration-200 ease-in-out cursor-pointer"
+              className="px-4 py-2 min-h-[38px] text-[13px] font-semibold bg-white text-black hover:bg-lime rounded-[12px] transition-colors cursor-pointer"
             >
               Add to Ledger
             </button>
@@ -532,30 +533,28 @@ export function LiveLedgerDemo() {
         </form>
       )}
 
-      <div className="divide-y divide-woday-light">
+      <div className="divide-y divide-hairline">
         {demoCalculation.expenses.map((bill) => {
           const perMemberMinor = Math.floor(bill.amountMinor / bill.participantIds.length);
           return (
             <div
               key={bill.id}
-              className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[14px] leading-[1.5]"
+              className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[14px]"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-semibold text-woday-ink truncate">{bill.title}</p>
-                  <span className="text-[12px] leading-[1.5] text-woday-muted-dark">
-                    {bill.category}
-                  </span>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <p className="font-semibold text-ink truncate">{bill.title}</p>
+                  <span className="text-[12px] text-faint">· {bill.category}</span>
                 </div>
 
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-[12px] leading-[1.5] text-woday-muted-dark">
-                    <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-[12px] text-muted">
+                    <Users className="w-3.5 h-3.5 shrink-0 text-lime" aria-hidden="true" />
                     <span className="tabular-nums">
-                      ~{formatMinorCurrency(perMemberMinor, activeCurrency)} / each:
+                      ~{formatMinorCurrency(perMemberMinor, activeCurrency)} / each
                     </span>
                   </span>
-                  <div className="inline-flex items-center gap-1 flex-wrap">
+                  <div className="inline-flex items-center gap-1.5 flex-wrap">
                     {activeScenario.members.map((m) => {
                       const included = bill.participantIds.includes(m.uid);
                       return (
@@ -569,10 +568,10 @@ export function LiveLedgerDemo() {
                               ? `Exclude ${m.name} from ${bill.title}`
                               : `Include ${m.name} in ${bill.title}`
                           }
-                          className={`px-2 py-0.5 text-[12px] leading-[1.3] font-semibold rounded-[10px] border transition-colors duration-200 ease-in-out cursor-pointer ${
+                          className={`px-2.5 py-1 text-[12px] leading-none font-semibold rounded-full border transition-colors cursor-pointer ${
                             included
-                              ? 'bg-woday-dark text-woday-on-dark border-woday-dark'
-                              : 'bg-woday-surface text-woday-muted-dark border-woday-muted-light/50 line-through'
+                              ? 'bg-lime-tint text-lime border-hairline-hot'
+                              : 'bg-surface text-faint border-hairline line-through'
                           }`}
                         >
                           {m.name}
@@ -587,12 +586,12 @@ export function LiveLedgerDemo() {
                 <button
                   type="button"
                   onClick={() => cycleBillPayer(bill.id, bill.paidBy)}
-                  className="px-3 py-2 min-h-[36px] text-[12px] leading-[1.5] font-semibold text-woday-ink bg-woday-light hover:bg-woday-dark hover:text-woday-on-dark rounded-[20px] transition-[background-color,color] duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 min-h-[36px] text-[12px] font-semibold text-ink bg-card-raised hover:bg-lime hover:text-black border border-hairline rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime cursor-pointer whitespace-nowrap"
                   title="Click to switch who paid this bill"
                 >
                   Paid by {memberNameMap[bill.paidBy]}
                 </button>
-                <span className="tabular-nums font-bold text-woday-ink min-w-[106px] text-right font-display">
+                <span className="tabular-nums font-semibold text-ink min-w-[110px] text-right font-display">
                   {formatMinorCurrency(bill.amountMinor, activeCurrency)}
                 </span>
               </div>
@@ -601,18 +600,16 @@ export function LiveLedgerDemo() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 border-t border-woday-light divide-y sm:divide-y-0 sm:divide-x divide-woday-light bg-woday-light">
+      <div className="grid grid-cols-1 sm:grid-cols-2 border-t border-hairline divide-y sm:divide-y-0 sm:divide-x divide-hairline bg-surface-alt">
         <div className="p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[12px] leading-[1.5] font-semibold text-woday-ink">
-              Member Net Balances
-            </p>
-            <span className="text-[12px] leading-[1.5] tabular-nums text-woday-muted-dark font-semibold">
+            <p className="text-[13px] font-semibold text-ink">Member Net Balances</p>
+            <span className="text-[12px] tabular-nums text-lime font-semibold">
               Total {formatMinorCurrency(demoCalculation.totalMinor, activeCurrency)}
             </span>
           </div>
 
-          <div className="space-y-3 text-[12px] leading-[1.5]">
+          <div className="space-y-4 text-[12px]">
             {activeScenario.members.map((m) => {
               const record = demoCalculation.balances[m.uid];
               const net = record?.netBalanceMinor ?? 0;
@@ -624,12 +621,12 @@ export function LiveLedgerDemo() {
               );
 
               return (
-                <div key={m.uid} className="space-y-1">
+                <div key={m.uid} className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-woday-ink font-semibold">{m.name}</span>
+                    <span className="text-ink font-semibold text-[13px]">{m.name}</span>
                     <span
-                      className={`tabular-nums font-bold ${
-                        net === 0 ? 'text-woday-muted-dark' : 'text-woday-ink'
+                      className={`tabular-nums font-semibold ${
+                        net === 0 ? 'text-faint' : net > 0 ? 'text-lime' : 'text-ink'
                       }`}
                     >
                       {net === 0
@@ -639,15 +636,15 @@ export function LiveLedgerDemo() {
                           : formatMinorCurrency(net, activeCurrency)}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full bg-woday-surface rounded-[10px] overflow-hidden">
+                  <div className="h-1.5 w-full bg-card-raised rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-[10px] transition-[width] duration-200 ease-in-out ${
-                        net >= 0 ? 'bg-woday-dark' : 'bg-woday-muted-dark'
+                      className={`h-full rounded-full transition-[width] duration-200 ${
+                        net >= 0 ? 'bg-lime' : 'bg-white/40'
                       }`}
                       style={{ width: `${net === 0 ? 0 : Math.max(6, pct)}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[12px] leading-[1.4] text-woday-muted-dark tabular-nums">
+                  <div className="flex items-center justify-between text-[12px] text-faint tabular-nums">
                     <span>Paid {formatMinorCurrency(paid, activeCurrency)}</span>
                     <span>Share {formatMinorCurrency(share, activeCurrency)}</span>
                   </div>
@@ -660,36 +657,34 @@ export function LiveLedgerDemo() {
         <div className="p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <p className="text-[12px] leading-[1.5] font-semibold text-woday-ink">
-                Minimum Transfers
-              </p>
-              <span className="text-[12px] leading-[1.5] text-woday-muted-dark tabular-nums">
+              <p className="text-[13px] font-semibold text-ink">Minimum Transfers</p>
+              <span className="text-[12px] text-muted tabular-nums">
                 {demoCalculation.transfers.length}{' '}
                 {demoCalculation.transfers.length === 1 ? 'transfer' : 'transfers'}
               </span>
             </div>
 
             {demoCalculation.transfers.length === 0 ? (
-              <div className="p-4 bg-woday-surface rounded-[20px] border border-woday-muted-light/25">
-                <p className="text-[13px] leading-[1.5] text-woday-ink font-semibold">
+              <div className="p-4 bg-card rounded-[18px] border border-hairline-hot">
+                <p className="text-[14px] text-lime font-semibold">
                   All balances are settled to zero.
                 </p>
-                <p className="text-[12px] leading-[1.5] text-woday-muted-dark mt-1">
+                <p className="text-[12px] text-muted mt-1">
                   Every member has paid and received their exact share.
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5 text-[12px] leading-[1.5]">
+              <div className="space-y-2.5 text-[12px]">
                 {demoCalculation.transfers.map((tr) => (
                   <div
                     key={`${tr.fromUserId}-${tr.toUserId}`}
-                    className="p-3 bg-woday-surface rounded-[10px] border border-woday-muted-light/25 flex items-center justify-between gap-2"
+                    className="p-3.5 bg-card rounded-[16px] border border-hairline flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-woday-ink font-semibold truncate">
+                      <p className="text-ink font-semibold truncate text-[13px]">
                         {memberNameMap[tr.fromUserId]} pays {memberNameMap[tr.toUserId]}
                       </p>
-                      <p className="tabular-nums font-bold text-woday-ink">
+                      <p className="tabular-nums font-semibold text-lime mt-0.5">
                         {formatMinorCurrency(tr.amountMinor, activeCurrency)}
                       </p>
                     </div>
@@ -698,7 +693,7 @@ export function LiveLedgerDemo() {
                       onClick={() =>
                         handleMarkTransferPaid(tr.fromUserId, tr.toUserId, tr.amountMinor)
                       }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[32px] text-[12px] leading-[1.2] font-semibold bg-woday-dark text-woday-on-dark hover:bg-woday-btn-hover rounded-[10px] transition-colors duration-200 ease-in-out cursor-pointer shrink-0 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] text-[12px] font-semibold bg-card-raised text-lime hover:bg-lime hover:text-black border border-hairline-hot rounded-[12px] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Mark Paid</span>
@@ -709,18 +704,16 @@ export function LiveLedgerDemo() {
             )}
 
             {activeSettlements.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-woday-muted-light/25 space-y-2">
-                <p className="text-[12px] leading-[1.5] font-semibold text-woday-muted-dark">
-                  Recorded Payments
-                </p>
+              <div className="mt-4 pt-3 border-t border-hairline space-y-2">
+                <p className="text-[12px] font-semibold text-muted">Recorded Payments</p>
                 {activeSettlements.map((stl) => (
                   <div
                     key={stl.id}
-                    className="flex items-center justify-between gap-2 text-[12px] leading-[1.5] text-woday-muted-dark"
+                    className="flex items-center justify-between gap-2 text-[12px] text-muted"
                   >
                     <span className="truncate">
                       {memberNameMap[stl.fromUserId]} paid {memberNameMap[stl.toUserId]} (
-                      <span className="tabular-nums">
+                      <span className="tabular-nums text-ink">
                         {formatMinorCurrency(stl.amountMinor, activeCurrency)}
                       </span>
                       )
@@ -728,7 +721,7 @@ export function LiveLedgerDemo() {
                     <button
                       type="button"
                       onClick={() => handleUndoSettlement(stl.id)}
-                      className="text-woday-ink font-semibold hover:underline shrink-0 cursor-pointer"
+                      className="text-lime font-semibold hover:underline shrink-0 cursor-pointer"
                     >
                       Undo
                     </button>
@@ -738,10 +731,10 @@ export function LiveLedgerDemo() {
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-woday-muted-light/30 flex items-center justify-between gap-2 text-[12px] leading-[1.5] text-woday-muted-dark">
+          <div className="mt-5 pt-3 border-t border-hairline flex items-center justify-between gap-2 text-[12px] text-muted">
             <span>Zero-sum check</span>
-            <span className="tabular-nums font-semibold text-woday-ink">
-              {demoCalculation.isZeroSum ? 'Sum = 0.00 verified' : 'Check pending'}
+            <span className="tabular-nums font-semibold text-lime">
+              {demoCalculation.isZeroSum ? 'Sum = 0.00 exact' : 'Check pending'}
             </span>
           </div>
         </div>

@@ -51,42 +51,42 @@ export function ProfilePage() {
   return (
     <AppShell title="Account">
       <div className="max-w-2xl space-y-6">
-        <div className="woday-dark-block p-6">
-          <div className="woday-card p-6 flex items-center justify-between gap-4">
+        <div className="kc-card glow-bottom-left p-6 sm:p-7 overflow-hidden">
+          <div className="relative z-10 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <MemberAvatar uid={profile?.uid} name={profile?.name || 'Member'} size="lg" />
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-woday-ink font-display truncate">
+                <h2 className="text-[20px] font-medium text-ink truncate">
                   {profile?.name || 'Member'}
                 </h2>
-                <p className="text-sm text-woday-muted-dark truncate">{profile?.email}</p>
+                <p className="text-[13px] text-muted truncate mt-0.5">{profile?.email}</p>
               </div>
             </div>
-            <span className="text-xs font-semibold text-woday-ink bg-woday-light px-3 py-1 rounded-[120px] shrink-0">
+            <span className="kc-chip-lime text-[12px] font-medium shrink-0">
               {profile?.defaultCurrency || 'PKR'}
             </span>
           </div>
         </div>
 
-        <div className="woday-card p-6 sm:p-8">
-          <h2 className="text-base font-semibold text-woday-ink font-display">Preferences</h2>
-          <p className="text-sm text-woday-muted-dark mt-1 mb-6">
+        <div className="kc-card p-6 sm:p-8">
+          <h2 className="text-[20px] font-medium text-ink">Preferences</h2>
+          <p className="text-[13px] text-muted mt-1 mb-6">
             Update how your name appears to group members and choose your default currency.
           </p>
 
           {error && (
             <div
               role="alert"
-              className="mb-5 p-4 rounded-[20px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-sm font-semibold text-woday-ink"
+              className="mb-5 p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="prof-name" className="block text-xs font-semibold text-woday-ink mb-2">
+              <label htmlFor="prof-name" className="block text-[12px] font-medium text-muted mb-2">
                 Display Name
               </label>
               <input
@@ -95,13 +95,13 @@ export function ProfilePage() {
                 maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="woday-input px-4 py-3 text-sm"
+                className="kc-input px-4 py-3"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="prof-email" className="block text-xs font-semibold text-woday-ink mb-2">
+              <label htmlFor="prof-email" className="block text-[12px] font-medium text-muted mb-2">
                 Registered Email
               </label>
               <input
@@ -109,22 +109,22 @@ export function ProfilePage() {
                 type="email"
                 value={profile?.email || ''}
                 disabled
-                className="woday-input px-4 py-3 text-sm"
+                className="kc-input px-4 py-3"
               />
-              <p className="mt-1 text-xs text-woday-muted-dark">
+              <p className="mt-1.5 text-[12px] text-faint">
                 Friends use this email to add you to expense groups.
               </p>
             </div>
 
             <div>
-              <label htmlFor="prof-curr" className="block text-xs font-semibold text-woday-ink mb-2">
+              <label htmlFor="prof-curr" className="block text-[12px] font-medium text-muted mb-2">
                 Default Currency
               </label>
               <select
                 id="prof-curr"
                 value={defaultCurrency}
                 onChange={(e) => setDefaultCurrency(e.target.value as CurrencyCode)}
-                className="woday-input px-4 py-3 text-sm"
+                className="kc-input px-4 py-3"
               >
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -134,12 +134,8 @@ export function ProfilePage() {
               </select>
             </div>
 
-            <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-woday-muted-light/30">
-              <Button
-                type="button"
-                variant="danger"
-                onClick={handleSignOut}
-              >
+            <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-hairline">
+              <Button type="button" variant="danger" onClick={handleSignOut}>
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 <span>Sign Out</span>
               </Button>

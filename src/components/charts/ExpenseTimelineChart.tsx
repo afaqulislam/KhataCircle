@@ -24,29 +24,27 @@ export function ExpenseTimelineChart({
   onSelectDate,
 }: ExpenseTimelineChartProps) {
   return (
-    <section className="lg:col-span-7 woday-card p-6 sm:p-8 flex flex-col justify-between">
+    <section className="lg:col-span-7 kc-card p-6 sm:p-7 flex flex-col justify-between">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-[26px] leading-[1.2] font-normal text-woday-ink font-display">
-            Spending by Date
-          </h2>
-          <p className="text-[12px] leading-[1.5] text-woday-muted-dark mt-1">
+          <h2 className="text-[20px] leading-[1.2] font-medium text-ink">Spending by Date</h2>
+          <p className="text-[12px] leading-[1.5] text-faint mt-1">
             Recorded group expenses in {currency}
           </p>
         </div>
         {activePoint && (
           <div className="text-right">
-            <p className="text-[12px] leading-[1.5] text-woday-muted-dark">
+            <p className="text-[12px] leading-[1.5] text-faint">
               {activePoint.date} ({activePoint.count} {activePoint.count === 1 ? 'bill' : 'bills'})
             </p>
-            <p className="text-[16px] leading-[1.5] font-bold text-woday-ink font-display tabular-nums">
+            <p className="text-[16px] leading-[1.4] font-semibold text-lime tabular-nums">
               {formatMinorCurrency(activePoint.amountMinor, currency)}
             </p>
           </div>
         )}
       </div>
 
-      <div className="h-44 flex items-end gap-2 sm:gap-3 pt-4 border-b border-woday-light pb-2">
+      <div className="h-44 flex items-end gap-2 sm:gap-3 pt-4 border-b border-hairline pb-2">
         {timelineData.map((pt) => {
           const pct = Math.max(8, Math.round((pt.amountMinor / maxTimelineAmount) * 100));
           const isActive = activePoint?.date === pt.date;
@@ -59,15 +57,13 @@ export function ExpenseTimelineChart({
               onClick={() => onSelectDate(pt.date)}
               aria-pressed={isActive}
               aria-label={`${pt.date}: ${formatMinorCurrency(pt.amountMinor, currency)}`}
-              className="flex-1 h-full flex flex-col items-center justify-end gap-2 group rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark min-w-[24px] cursor-pointer"
+              className="flex-1 h-full flex flex-col items-center justify-end gap-2 group rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime min-w-[24px] cursor-pointer"
             >
               <div className="w-full flex-1 flex items-end justify-center">
                 <div
                   style={{ height: `${pct}%` }}
-                  className={`w-full max-w-[34px] rounded-t-[10px] transition-[background-color] duration-200 ease-in-out ${
-                    isActive
-                      ? 'bg-woday-dark'
-                      : 'bg-woday-muted-light/50 group-hover:bg-woday-muted-dark'
+                  className={`w-full max-w-[34px] rounded-t-[10px] transition-[background-color] duration-200 ${
+                    isActive ? 'bg-lime' : 'bg-white/20 group-hover:bg-white/45'
                   }`}
                 />
               </div>
@@ -80,7 +76,7 @@ export function ExpenseTimelineChart({
         {timelineData.map((pt) => (
           <span
             key={pt.date}
-            className="flex-1 text-center text-[12px] leading-[1.5] tabular-nums text-woday-muted-dark truncate"
+            className="flex-1 text-center text-[11px] leading-[1.5] tabular-nums text-faint truncate"
           >
             {pt.label}
           </span>

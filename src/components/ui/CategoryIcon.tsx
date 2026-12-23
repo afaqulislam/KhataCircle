@@ -14,7 +14,6 @@ import {
 export function CategoryIcon({
   category,
   size = 'md',
-  tone: surfaceTone = 'light',
 }: {
   category: string;
   size?: 'sm' | 'md';
@@ -22,13 +21,10 @@ export function CategoryIcon({
 }) {
   const normalized = category.trim().toLowerCase();
   const boxClass = size === 'sm' ? 'w-8 h-8' : 'w-10 h-10';
-  const iconClass = size === 'sm' ? 'w-4 h-4' : 'w-4 h-4';
+  const iconClass = 'w-4 h-4';
 
   let Icon = Receipt;
-  let tone =
-    surfaceTone === 'dark'
-      ? 'bg-woday-surface text-woday-ink'
-      : 'bg-woday-light text-woday-ink';
+  let tone = 'bg-card-raised text-ink border border-hairline';
 
   if (normalized === 'groceries') {
     Icon = ShoppingCart;
@@ -38,7 +34,7 @@ export function CategoryIcon({
     Icon = Zap;
   } else if (normalized === 'rent') {
     Icon = Home;
-    if (surfaceTone === 'light') tone = 'bg-woday-dark text-woday-on-dark';
+    tone = 'bg-lime-tint text-lime border border-hairline-hot';
   } else if (normalized === 'transport') {
     Icon = Car;
   } else if (normalized === 'supplies') {
@@ -49,13 +45,13 @@ export function CategoryIcon({
     Icon = HeartPulse;
   } else if (normalized === 'settlement') {
     Icon = ArrowLeftRight;
-    if (surfaceTone === 'light') tone = 'bg-woday-dark text-woday-on-dark';
+    tone = 'bg-lime-tint text-lime border border-hairline-hot';
   }
 
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex items-center justify-center rounded-[10px] shrink-0 ${boxClass} ${tone}`}
+      className={`inline-flex items-center justify-center rounded-[14px] shrink-0 ${boxClass} ${tone}`}
     >
       <Icon className={iconClass} />
     </span>

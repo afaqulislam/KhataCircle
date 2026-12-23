@@ -78,7 +78,12 @@ export function ExpenseDetailPage() {
   if (loading) {
     return (
       <AppShell title="Expense Details" breadcrumb="Transactions">
-        <div role="status" aria-busy="true" aria-label="Loading expense details" className="max-w-3xl">
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading expense details"
+          className="max-w-3xl"
+        >
           <SkeletonFormPanel />
         </div>
       </AppShell>
@@ -108,7 +113,10 @@ export function ExpenseDetailPage() {
       breadcrumb={group?.name || 'Transactions'}
       action={
         <div className="flex items-center gap-2">
-          <Link to={group ? `/groups/${group.id}` : '/history'} className={getButtonClasses('secondary', 'sm')}>
+          <Link
+            to={group ? `/groups/${group.id}` : '/history'}
+            className={getButtonClasses('secondary', 'sm')}
+          >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back</span>
           </Link>
@@ -130,27 +138,27 @@ export function ExpenseDetailPage() {
         {error && (
           <div
             role="alert"
-            className="p-4 rounded-[20px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-sm font-semibold text-woday-ink"
+            className="p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="woday-dark-block p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+        <div className="kc-card glow-bottom-left p-6 sm:p-8 space-y-6 overflow-hidden">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-6">
             <div className="flex items-start gap-4">
               <CategoryIcon category={expense.category} tone="dark" />
               <div>
-                <p className="text-xs text-woday-muted-light">
+                <p className="text-[12px] text-faint">
                   {expense.category} in {group?.name || 'Group'} on{' '}
                   <span className="tabular-nums">{expense.expenseDate}</span>
                 </p>
-                <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-woday-on-dark font-display">
+                <h2 className="mt-1 text-[26px] sm:text-[30px] leading-[1.15] tracking-[-0.02em] font-medium text-ink">
                   {expense.title}
                 </h2>
                 {expense.description && (
-                  <p className="mt-2 text-sm text-woday-muted-light leading-relaxed max-w-[60ch]">
+                  <p className="mt-2 text-[14px] text-muted leading-[1.55] max-w-[60ch]">
                     {expense.description}
                   </p>
                 )}
@@ -158,56 +166,65 @@ export function ExpenseDetailPage() {
             </div>
 
             <div className="sm:text-right shrink-0">
-              <p className="text-xs text-woday-muted-light">Total Amount</p>
-              <p className="text-3xl font-bold text-woday-on-dark font-display tabular-nums mt-1">
+              <p className="text-[12px] text-faint">Total Amount</p>
+              <p className="text-[30px] leading-[1.1] font-semibold text-lime tabular-nums mt-1">
                 {formatMinorCurrency(expense.amountMinor, expense.currency)}
               </p>
-              <p className="text-xs text-woday-muted-light mt-1">
-                Paid by <span className="font-semibold text-woday-on-dark">{payerName}</span> (
+              <p className="text-[12px] text-muted mt-1.5">
+                Paid by <span className="font-medium text-ink">{payerName}</span> (
                 {expense.splitMethod === 'equal' ? 'equal split' : 'custom split'})
               </p>
             </div>
           </div>
 
-          <div className="woday-card p-6 space-y-5">
+          <div className="relative z-10 rounded-[18px] bg-surface-alt/95 border border-hairline p-5 sm:p-6 space-y-5">
             {expense.receiptMeta?.scannedWithAi && (
-              <div className="pb-4 border-b border-woday-muted-light/30 text-xs text-woday-muted-dark flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-2 text-woday-ink font-semibold">
+              <div className="pb-4 border-b border-hairline text-[12px] text-muted flex flex-wrap items-center gap-4">
+                <span className="inline-flex items-center gap-2 text-lime font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Verified Receipt Scan</span>
                 </span>
                 <span>
-                  Merchant: <strong className="text-woday-ink">{expense.receiptMeta.merchantName}</strong>
+                  Merchant: <strong className="text-ink">{expense.receiptMeta.merchantName}</strong>
                 </span>
                 {expense.receiptMeta.receiptDate && (
-                  <span className="tabular-nums">Receipt date: {expense.receiptMeta.receiptDate}</span>
+                  <span className="tabular-nums">
+                    Receipt date: {expense.receiptMeta.receiptDate}
+                  </span>
                 )}
-                <span className="tabular-nums">Items detected: {expense.receiptMeta.itemsCount}</span>
+                <span className="tabular-nums">
+                  Items detected: {expense.receiptMeta.itemsCount}
+                </span>
               </div>
             )}
 
             <div>
-              <h3 className="text-sm font-semibold text-woday-ink font-display mb-4">
+              <h3 className="text-[14px] font-medium text-ink mb-4">
                 Participant Shares ({Object.keys(expense.splits).length})
               </h3>
-              <div className="border border-woday-muted-light/40 rounded-[20px] divide-y divide-woday-muted-light/30 overflow-hidden">
+              <div className="border border-hairline rounded-[14px] divide-y divide-hairline overflow-hidden bg-card/70">
                 {Object.entries(expense.splits).map(([uid, shareMinor]) => {
                   const member = group?.members[uid];
                   const isPayer = uid === expense.paidBy;
                   return (
-                    <div key={uid} className="px-4 py-4 flex items-center justify-between gap-4">
+                    <div
+                      key={uid}
+                      className="px-4 py-4 flex items-center justify-between gap-4"
+                    >
                       <div className="flex items-center gap-3 min-w-0">
                         <MemberAvatar uid={uid} name={member?.name || 'Member'} size="sm" />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-woday-ink truncate">
+                          <p className="text-[14px] font-medium text-ink truncate">
                             {member?.name || 'Member'} {uid === profile?.uid ? '(You)' : ''}
                           </p>
-                          <p className="text-xs text-woday-muted-dark">
-                            {isPayer ? 'Paid full bill and covers own share' : 'Owes share to payer'}
+                          <p className="text-[12px] text-faint">
+                            {isPayer
+                              ? 'Paid full bill and covers own share'
+                              : 'Owes share to payer'}
                           </p>
                         </div>
                       </div>
-                      <p className="text-sm font-semibold tabular-nums text-woday-ink shrink-0">
+                      <p className="text-[14px] font-semibold tabular-nums text-ink shrink-0">
                         {formatMinorCurrency(shareMinor, expense.currency)}
                       </p>
                     </div>

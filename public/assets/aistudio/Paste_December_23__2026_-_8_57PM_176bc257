@@ -1,0 +1,479 @@
+## Edtech UI Design System
+
+### What You Are Building
+A dark, media-first landing page for an education brand where one visible
+instructor or founder sells knowledge. The visitor should feel three things in order:
+1. This is a real person teaching real skills (faces, video, mockups).
+2. Other people like me have done it (video testimonials with names and handles).
+3. I can start for free today (lead magnets), then commit to a program.
+
+The user will supply their own brand name, instructor, programs, resources,
+testimonials, and courses. Build every section from the structure below and
+fill it with the user's content. Never keep placeholder brand names from this prompt.
+
+### Visual Identity — Black, Glow, Lime
+- The page is black (`#000`) with sections that alternate between pure black and a
+  black section lit by a green glow rising from the bottom-left corner.
+- One accent only: electric lime `#BFF010`. It is used for: highlighted heading words,
+  primary pill buttons, play buttons, tags, text-link CTAs on dark cards, the active
+  nav label, and thin top strokes on cards.
+- Everything else is white, muted white, or near-black surfaces.
+- Shapes are soft and large: 24px card radius, 14–18px button radius, pill chips.
+- Photography is moody and dark: desaturated slightly, darkened, with an olive-lime
+  gradient rising from the bottom edge of every media tile so text and chips stay legible.
+
+Design tokens (define as CSS variables or Tailwind v4 `@theme` tokens):
+```
+--void:        #000000
+--surface:     #0A0A0A
+--card:        #111010
+--card-raised: #1A1A1A
+--lime:        #BFF010
+--lime-hover:  #D2FF2E
+--lime-tint:   #26300A   /* chip backgrounds behind lime text */
+--glow:        #0A7D0A   /* the green light source */
+--white:       #FFFFFF
+--muted:       rgba(255,255,255,0.66)
+--faint:       rgba(255,255,255,0.40)
+--hairline:    rgba(255,255,255,0.08)
+--hairline-hot:rgba(191,240,16,0.30)
+--radius-card: 24px
+--radius-btn:  16px
+--radius-pill: 999px
+```
+
+The green glow (use on hero, programs, testimonials, and the final CTA section):
+```css
+.glow-bottom-left {
+  background:
+    radial-gradient(120% 90% at 0% 100%, rgba(10,125,10,0.95) 0%, rgba(4,60,4,0.60) 35%, #000 72%),
+    #000;
+}
+```
+The resources and courses sections stay pure black or `#050505` so the glow
+sections feel like lit rooms between dark ones. Never put the glow top-right,
+never use more than one glow per viewport, and never animate it.
+
+### Typography — Geometric, Medium Weight
+One family only: a geometric sans with a friendly, slightly wide feel.
+Recommended: Sora, Outfit, Urbanist, or Plus Jakarta Sans (load weights 400, 500, 600, 700).
+Headings are NOT ultra-bold. They are medium to semibold, which is what makes the
+style feel modern and approachable rather than aggressive.
+
+```
+Hero H1:        clamp(44px, 6vw, 76px)   weight 500   lh 1.06   ls -0.02em
+Section H2:     clamp(30px, 3.6vw, 48px) weight 600   lh 1.1    ls -0.015em
+Card title:     20–24px                  weight 600   lh 1.25
+Body large:     clamp(17px, 1.6vw, 21px) weight 400   lh 1.55   color --muted
+Body:           15–16px                  weight 400   lh 1.65   color --muted
+Chip / meta:    12–13px                  weight 600   ls 0.01em
+Tag (caps):     11px                     weight 700   ls 0.06em  uppercase
+Button:         15–16px                  weight 600   ls 0.01em
+```
+
+The two-tone heading is the signature typographic move. Every section H2
+has two or three words in lime, the rest in white:
+```html
+<h2>Our <span class="accent">Programs</span></h2>
+<h2>What <span class="accent">Our Members Say</span></h2>
+<h2>Free <span class="accent">Resources</span></h2>
+```
+```css
+.accent { color: var(--lime); }
+```
+A larger course-style heading may use a lime-to-olive gradient fill
+(`linear-gradient(90deg, #BFF010, #7A9A0A)` with `background-clip: text`).
+Use that treatment once per page maximum.
+
+Heading alignment: hero is left-aligned; all other section headings are centered,
+except the "courses by field" panel, which is left-aligned beside a button.
+
+### Layout System
+- Max content width: 1240px, centered. Horizontal padding 24px (mobile) / 40px (desktop).
+- Hero is full-bleed and can use the full viewport width.
+- Section vertical padding: 96px desktop, 64px mobile.
+- Grid gaps: 24px for cards, 28–30px for marquee tiles.
+- Section heading block: H2, optional 1-sentence subtitle (max-width 640px, centered,
+  muted), then 48px gap to the content.
+
+### Page Sequence
+Build these sections in this order:
+```
+1.  NAVBAR             floating pill capsule + logo
+2.  HERO               left copy + right bi-directional photo marquee
+3.  PROOF STRIP        4 short stats or press/partner names (optional but recommended)
+4.  PROGRAMS           2–3 large program cards with instructor row
+5.  FREE RESOURCES     4 lead-magnet cards with 3D book mockups
+6.  HOW IT WORKS       3-step cohort flow (optional)
+7.  VIDEO TESTIMONIALS 3 portrait video cards with lime play buttons
+8.  COURSES BY FIELD   large panel with 3 SEO course cards
+9.  FAQ                accordion
+10. FINAL CTA          glow section with one headline and one button
+11. FOOTER             minimal, dark
+12. FLOATING CHAT      fixed bottom-right pill (WhatsApp or live chat)
+```
+
+### Section 1 — Navbar (Floating Pill)
+The navbar is NOT a full-width bar. It is two separate floating elements:
+- Logo: top-left, 24–32px from the edges. A small lime geometric mark plus the brand
+  wordmark in white, 28–32px, weight 600.
+- Nav capsule: top-right, `position: fixed; top: 16px; right: 24px`.
+  ```css
+  .nav-capsule {
+    display: flex; gap: 4px; padding: 6px;
+    background: rgba(17,16,16,0.86);
+    border: 1px solid var(--hairline);
+    border-radius: 20px;
+    backdrop-filter: blur(14px);
+  }
+  .nav-item { padding: 12px 20px; border-radius: 14px; font-size: 15px;
+              font-weight: 500; color: #fff; }
+  .nav-item:hover  { background: rgba(255,255,255,0.06); }
+  .nav-item.active { background: #1A1A1A; color: var(--lime); }
+  ```
+- 5–6 items: Home, Programs, Our Mission, AI Tools (or Resources), Testimonials, Student Login.
+- Below 900px: hide the capsule links, show a round hamburger button inside a
+  small capsule. The menu opens as a full-width dark sheet with large stacked links
+  and a lime "Enroll" button at the bottom.
+- The active item updates on scroll (scroll-spy).
+
+### Section 2 — Hero With Bi-Directional Marquee
+Layout: full viewport height (`min-height: 100vh`), two equal zones side by side.
+- Desktop grid: `grid-template-columns: 50% 50%`. Keep the split exactly even
+  from 900px upward; do not let either side grow wider than half the viewport.
+- Left 50%: vertically centered copy, left padding 8–10vw.
+- Right 50%: the photo marquee, bleeding off the right edge of the screen,
+  hard-clipped at the center line on its left edge (no fade on the left).
+- Background: `.glow-bottom-left`, so the green comes up behind the headline.
+
+Left copy, top to bottom:
+1. H1, 2 lines, white, weight 500. State the institute's promise in plain words
+   (example shape: "Asia's First AI Startup Institute").
+2. Subtitle, 20px, muted, max-width 520px, 1–2 lines
+   (example shape: "Learn how to use AI in real life and start a company people actually want.").
+3. One primary button, 36px below the subtitle:
+   - White background, black UPPERCASE text, 16px, weight 500, letter-spacing 0.01em
+   - Height 64px, padding 0 40px, radius 16px
+   - Hover: background lime, transform translateY(-2px)
+   - Label is action-specific: "EXPLORE AI PROGRAMS", never "Get Started"
+No second button, no badge row, no stats in the hero. One promise, one action.
+
+Marquee zone: 3 horizontal rows stacked with a 30px gap. Rows alternate direction:
+- Row 1 moves RIGHT, Row 2 moves LEFT, Row 3 moves RIGHT.
+- Tile heights: row 1 about 210px, row 2 about 280px, row 3 about 215px
+  (different heights make the grid feel hand-composed).
+- Tile widths vary within a row: mix 260px, 340px, 500px, 420px landscape tiles.
+- Tile radius 28px. Tiles are separated by 30px.
+- The three rows together are taller than the viewport slightly, so rows 1 and 3
+  are partially cropped at the top and bottom edges of the hero.
+
+Every tile gets the olive gradient and a dark photo treatment:
+```css
+.tile { position: relative; flex: 0 0 auto; border-radius: 28px; overflow: hidden;
+        background: #111; }
+.tile img { width: 100%; height: 100%; object-fit: cover;
+            filter: saturate(0.9) brightness(0.82); }
+.tile::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(86,120,0,0.60) 0%, rgba(86,120,0,0) 55%); }
+```
+
+Marquee mechanics (pure CSS, no library):
+```css
+.marquee-row { overflow: hidden; }
+.marquee-track {
+  display: flex; gap: 30px; width: max-content;
+  animation: marquee-left 70s linear infinite;
+}
+.marquee-row.reverse .marquee-track { animation-direction: reverse; }
+.marquee-row:nth-child(2) .marquee-track { animation-duration: 85s; }
+@keyframes marquee-left {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.marquee-zone:hover .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
+```
+Rule: render each row's tile list TWICE inside the track (identical sequence,
+second copy `aria-hidden="true"`) so translateX(-50%) loops seamlessly.
+Each row needs at least 6 different photos before duplication. Reuse the same
+small photo library in a different order across rows; do not fetch a new image
+for every tile. Use different speeds per row (70s / 85s / 75s) so the rows
+never visually sync.
+
+Marquee imagery (Unsplash or open-source):
+- Use free-to-use photos from Unsplash (license permits free use, no attribution
+  required) or other open-source sets such as Pexels or Pixabay.
+- Preferred: use 6–8 strong photos, compressed to about 800px wide WebP at quality
+  70, and place them in a local images folder. Reuse them across marquee rows,
+  program cards, and story posters with varied crops and ordering. Reference them
+  locally to avoid hotlink failures and unnecessary downloads. For a standalone
+  HTML demo, use relative paths so images also load when opened as a `file://` URL.
+- If hotlinking Unsplash during development, use the format
+  `https://images.unsplash.com/photo-<REAL_PHOTO_ID>?auto=format&fit=crop&w=900&q=70`.
+  Pick real photo IDs from Unsplash search results; never invent IDs. Verify every
+  URL loads before shipping. In Next.js, allow the host in `next.config`
+  (`images.remotePatterns` for `images.unsplash.com`).
+- Search for photos that match the user's niche and show people, not abstract art:
+  students at laptops, a mentor presenting, a workshop room, a founder at a desk,
+  a small team whiteboarding, a person recording a video, hands typing, a classroom
+  discussion. Keep faces large and in focus; the tiles should feel human.
+- Prefer one consistent look: similar warm indoor lighting, shallow depth of field.
+  Avoid bright white studio stock, handshake clichés, and cartoon illustrations.
+- Every `<img>` needs meaningful `alt` text, `loading="lazy"` (except the first row),
+  explicit `width` and `height`, and an `onError` fallback to a `#1A1A1A` tile.
+
+Mobile hero: stack vertically. Copy on top (padding-top 120px so the logo and menu
+clear), marquee below at 70% of the original tile sizes, 2 rows only.
+
+### Section 3 — Proof Strip (Optional)
+A single row under the hero, background `#000`, hairline top and bottom borders.
+4 items separated by hairline vertical rules: large number (36px, weight 600, white)
+with a lime suffix, and a 13px muted label. Example shapes: "10,000+ learners",
+"12 weeks", "4.9 rating", "40+ countries". Use only true numbers from the user's data.
+
+### Section 4 — Programs (Large Image Cards)
+Background: `.glow-bottom-left`. Centered two-tone heading ("Our **Programs**").
+Grid: 2 columns desktop (3 if the user has 3 programs), 1 column mobile, gap 32px.
+
+Program card anatomy:
+```
+┌────────────────────────────────┐
+│  [ image 16:10, radius 24 ]    │  ← instructor photo, olive gradient at bottom
+│  (All Levels • 12 weeks)       │  ← black pill chip, bottom-left of image
+├────────────────────────────────┤
+│  (o)  Program Title            │  ← 56px round icon + title 600 / instructor muted
+│       Instructor: Name         │
+└────────────────────────────────┘
+```
+- Card: `background: #000; border: 1px solid var(--hairline); border-radius: 24px;
+  overflow: hidden;`
+- Image: aspect-ratio 16/10, `object-fit: cover`, with the olive bottom gradient.
+- Meta chip: absolute, bottom 14px, left 14px, `background: #0A0A0A`, white text,
+  12px weight 600, padding 7px 14px, radius 999px. Format: `Level • Duration`.
+- Optional status pill centered on the image for unavailable programs:
+  black pill with white text and a small lock icon, label "Upcoming".
+  Upcoming cards stay fully visible but are not links; give them `aria-disabled`.
+- Info row: padding 20px 22px, flex, gap 14px. Round icon (56px, `#1A1A1A`, 1px hairline,
+  centered 26px glyph or logo), then title (20px, 600, white) and a second line
+  (15px, muted) such as "Instructor: Name".
+- Hover: card lifts 4px, border becomes `--hairline-hot`, image scales 1.03 over 400ms.
+- The whole card is a link to the program page (except upcoming).
+
+### Section 5 — Free Resources (Lead Magnet Cards)
+Background: pure `#000`. Centered two-tone heading ("Free **Resources**") and a
+one-line subtitle in muted white listing formats: "Videos, eBooks, Guides, Templates,
+Downloads & more to help you succeed:".
+
+Grid: 4 columns desktop, 2 tablet, 1 mobile, gap 24px.
+
+Resource card:
+- `background: #0F0F0F; border-radius: 28px; padding: 24px 24px 20px;`
+  `display: flex; flex-direction: column; align-items: center; gap: 22px;`
+  `border: 1px solid rgba(255,255,255,0.04);`
+- Title: centered, 18px, weight 600, white.
+- Product mockup: 3D-style book or device cover, about 190px × 250px, centered, with a
+  perspective tilt and an elliptical "platter" shadow beneath:
+  ```css
+  .platter { width: 78%; height: 46px; border-radius: 50%;
+             background: #000; margin-top: -34px; filter: blur(1px); }
+  .platter.light { background: #fff; }   /* use on one featured card only */
+  .book { transform: perspective(900px) rotateY(-14deg) rotateX(2deg);
+          box-shadow: -10px 14px 28px rgba(0,0,0,0.55); border-radius: 4px 8px 8px 4px; }
+  ```
+- Mockup sources, best to worst: (1) a real 3D book render exported as transparent PNG,
+  (2) a flat cover image wrapped in the CSS book transform above with a 10px darker
+  "spine" strip on the left, (3) a styled div cover with the title set in bold type.
+- Action button at the bottom, full width: `background: #1A1A1A; border-radius: 18px;
+  height: 56px; color: var(--lime); font-weight: 600; font-size: 17px;`
+  Hover: `background: #222;` and the label nudges 2px right.
+  Labels are specific: "Get Free Access", "Join Us Now", "Start Chatting". Never "Download".
+- Exactly one card may use the white platter to create a focal point.
+
+### Section 6 — How It Works (Optional)
+Background: `#050505`. Centered two-tone heading ("How It **Works**").
+3 columns, each a card (`#0F0F0F`, radius 24, padding 28). Inside: a lime number
+in a 44px circle (`border: 1px solid var(--hairline-hot)`, lime digit), a 20px
+semibold title, a 15px muted description. Connect the cards on desktop with a
+1px dashed hairline line behind the number circles. No icons beyond the numbers.
+
+### Section 7 — Video Testimonials
+Background: `.glow-bottom-left`. Centered two-tone heading
+("What **Our Members Say**") plus a 2-line centered subtitle in muted white
+(max-width 560px).
+
+Grid: 3 columns desktop, 1 column mobile (or horizontal scroll-snap on tablet),
+max-width 1100px, gap 28px. All cards visible at once on desktop. No carousel arrows.
+
+Video card anatomy:
+- Container: radius 24px, `overflow: hidden`, 1px hairline border, background `#050505`.
+- Media area: aspect-ratio 3/4 (portrait). Poster image `object-fit: cover`, slightly
+  darkened (`brightness(0.9)`).
+- Play button: centered, 54px circle, `background: var(--lime)`, outlined black play
+  triangle inside (stroke 2px, no fill) in 22px size.
+  ```css
+  .play { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px;
+          border-radius: 50%; background: var(--lime); display: grid; place-items: center;
+          transition: transform .2s, background .2s; }
+  .play:hover { transform: scale(1.1); background: var(--lime-hover); }
+  ```
+  Clicking opens an accessible modal with the video embed (YouTube/Vimeo iframe,
+  autoplay on open, close on Escape, focus trapped).
+- "Featured" tag on one card only: lime pill, top-left, 12px, weight 600, black text.
+- Info block under the media (gradient from transparent to deep green):
+  ```css
+  .t-info { padding: 18px 20px 22px;
+            background: linear-gradient(to bottom, rgba(0,40,0,0.0), rgba(0,60,0,0.55)); }
+  ```
+  Name 18px semibold white; role 14px muted ("Business and Startup Coach");
+  quote 14px, line-height 1.55, `rgba(255,255,255,0.78)`, 3 lines max (line-clamp 3).
+  A platform glyph (YouTube red, Instagram gradient) sits bottom-right of the block,
+  24px.
+- Quotes are specific outcomes in the member's voice, not generic praise.
+
+### Section 8 — AI Courses For Every Field (SEO Course Panel)
+Used to link one landing page per profession or city. Background: `#000` page,
+with one big panel inside the container:
+- Panel: `background: linear-gradient(180deg, #0A0A0A, #050505);
+  border: 1px solid var(--hairline); border-radius: 32px; padding: 48px;`
+- Header row: left a LEFT-aligned H2 (clamp 38px to 64px, weight 600) using the
+  lime-to-olive gradient text fill, with a 18px muted subtitle (max-width 520px)
+  below; right a lime pill button "View all courses →"
+  (`background: var(--lime); color: #000; height: 54px; padding: 0 28px;
+  border-radius: 16px; font-weight: 600`).
+- 3 course cards in a grid, gap 24px, margin-top 56px:
+  ```css
+  .course-card { position: relative; background: #121111; border-radius: 28px;
+                 padding: 28px; border: 1px solid var(--hairline); overflow: hidden; }
+  .course-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0;
+    height: 5px; background: linear-gradient(90deg, #7FA10A, #BFF010 50%, #4E6606); }
+  ```
+  Inside: a tag chip ("AI COURSE": `background: var(--lime-tint); color: var(--lime);
+  11px, 700, uppercase, padding 7px 14px, radius 999px`), a 24px semibold white title
+  (2–3 lines), a 15px muted description clamped to 3 lines, then a text link
+  "Explore course →" in white (hover: lime) with a 16px arrow icon.
+- Titles follow an SEO pattern: "[Course] for [Profession] in [Place] | [Brand]".
+
+### Section 9 — FAQ
+Background: `#050505`. Centered two-tone heading ("Frequently **Asked**").
+Single column, max-width 820px. Each item: `background: #0F0F0F; border-radius: 20px;
+padding: 22px 26px; border: 1px solid var(--hairline); margin-bottom: 12px;`
+Question 17px semibold white with a lime "+" that rotates 45deg when open.
+Answer 15px muted, line-height 1.7, animated height transition 250ms.
+One item open by default. Use real button elements with `aria-expanded`.
+
+### Section 10 — Final CTA
+`.glow-bottom-left` section, centered, padding 120px. Two-tone H2 at hero scale
+("Start building **with AI today**"), one muted sentence, one white pill button
+identical to the hero button. Optionally a small row of 4 overlapping circular
+student avatars (44px, 2px black border, -12px overlap) with "Join 10,000+ learners".
+
+### Section 11 — Footer
+Background `#000`, top hairline. 4 columns: brand block with logo and a 2-line
+description plus social icons (36px circles, `#1A1A1A`); Programs; Resources; Company.
+Bottom row: copyright left, legal links right, 13px faint white. No large CTAs here.
+
+### Section 12 — Floating Chat Button
+`position: fixed; bottom: 24px; right: 24px; z-index: 60;`
+Pill with a green background (`#0E7A12`), white text 14px weight 500, a 28px chat or
+WhatsApp glyph, label "Let's have a chat!", padding 12px 20px, radius 999px,
+1px `rgba(255,255,255,0.15)` border, soft green glow
+(`box-shadow: 0 8px 30px rgba(14,122,18,0.45)`). Links to WhatsApp or the user's chat.
+On mobile show the glyph only (56px circle).
+
+### Component Reference
+
+**Primary white button (hero, final CTA):**
+```css
+.btn-white { height: 64px; padding: 0 40px; border-radius: 16px; background: #fff;
+  color: #000; font-weight: 500; font-size: 16px; text-transform: uppercase;
+  letter-spacing: .01em; transition: background .2s, transform .2s; }
+.btn-white:hover { background: var(--lime); transform: translateY(-2px); }
+.btn-white:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+```
+
+**Lime pill button (section-level actions):**
+```css
+.btn-lime { height: 54px; padding: 0 28px; border-radius: 16px; background: var(--lime);
+  color: #000; font-weight: 600; font-size: 16px; display: inline-flex;
+  align-items: center; gap: 10px; transition: background .2s, transform .2s; }
+.btn-lime:hover { background: var(--lime-hover); transform: translateY(-2px); }
+```
+
+**Dark card action button (inside resource cards):**
+```css
+.btn-dark { width: 100%; height: 56px; border-radius: 18px; background: #1A1A1A;
+  color: var(--lime); font-weight: 600; font-size: 17px; }
+.btn-dark:hover { background: #222; }
+```
+
+**Meta chip:**
+```css
+.chip { background: #0A0A0A; color: #fff; font-size: 12px; font-weight: 600;
+        padding: 7px 14px; border-radius: 999px; }
+.chip-lime { background: var(--lime-tint); color: var(--lime); text-transform: uppercase;
+             letter-spacing: .06em; font-size: 11px; font-weight: 700; }
+```
+
+**Card base:**
+```css
+.card { background: var(--card); border: 1px solid var(--hairline);
+        border-radius: var(--radius-card); transition: transform .25s, border-color .25s; }
+.card:hover { transform: translateY(-4px); border-color: var(--hairline-hot); }
+```
+
+### Motion
+- Marquee rows: continuous, 70–85s per loop, paused on hover, off for reduced motion.
+- Sections fade up 24px on entering the viewport (opacity 0 to 1, 600ms, ease-out),
+  staggered 80ms per card.
+- Buttons and cards lift 2 to 4px on hover. Nothing bounces, spins, or shakes.
+- Play buttons scale to 1.1 on hover.
+- Total animation budget: one looping effect (the marquee). Everything else is
+  one-shot or hover-driven.
+
+### Responsive Rules
+- 1200px and up: full layout as described.
+- 900 to 1199px: resource grid 2 columns, program grid 2 columns, hero marquee tiles
+  at 80% scale.
+- Under 900px: nav collapses to hamburger, hero stacks, all grids become 1 column
+  (resources stay 2 columns until 560px), course panel padding drops to 28px,
+  testimonial cards become a horizontal scroll-snap row (82vw per card).
+- Hero H1 never drops below 40px. Buttons never drop below 52px tall.
+
+### Accessibility
+- Lime on black passes AAA contrast. Never place lime text on white or on light photos.
+- Text on lime buttons is always black.
+- Marquee is decorative: wrap in `aria-hidden="true"` and ensure nothing essential
+  lives only inside it; provide `prefers-reduced-motion` support.
+- Video cards are buttons with an `aria-label` such as "Play testimonial from Name".
+- All focus states use `outline: 2px solid var(--lime); outline-offset: 3px`.
+
+### Content Slots (User Supplies These)
+Replace every item below with the user's own content:
+- `[BRAND_NAME]`, logo mark, and brand color (keep lime unless the user provides one)
+- `[HERO_HEADLINE]` and `[HERO_SUBTITLE]` and `[HERO_BUTTON_LABEL]`
+- `[MARQUEE_IMAGES]` 6–8 images reused across rows and relevant cards (see sourcing rules above)
+- `[PROGRAMS]` list: title, level, duration, instructor, image, link, status
+- `[RESOURCES]` list: title, cover image, button label, link
+- `[TESTIMONIALS]` list: name, role, quote, poster image, video URL, platform
+- `[COURSES]` list: SEO title, 2-sentence description, link
+- `[FAQ]` list: 6 real questions and answers
+- `[CHAT_LINK]` WhatsApp or chat URL
+
+### NOT To Do
+- No full-width navigation bar. The logo and the nav capsule are separate floating pieces.
+- No second accent color. No purple, blue, or orange anywhere.
+- No ultra-bold (800 to 900) headings; this style lives at 500 to 600.
+- No light or white sections. The page stays black and green-lit throughout.
+- No glow at the top of any section or glow behind cards.
+- No sharp corners; nothing under 14px radius except small chips and the book mockup.
+- No stock-photo clichés: handshakes, thumbs-up, floating holograms, robot illustrations.
+- No illustrated or icon-grid feature sections; proof comes from faces, video, and numbers.
+- No testimonial carousel with arrows on desktop. All three cards stay visible.
+- No generic button labels: "Learn More", "Get Started", "Submit".
+- No marquee that all moves in one direction; rows must alternate.
+- No marquee tiles of equal size in a perfect grid.
+- No drop shadows on cards; use borders and surface contrast. The only soft shadows are
+  the resource-book platter, the book itself, and the floating chat button glow.
+- No placeholder brand names from this prompt left in the final page.

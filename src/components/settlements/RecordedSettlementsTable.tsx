@@ -34,13 +34,11 @@ export function RecordedSettlementsTable({
   onMarkPaid,
 }: RecordedSettlementsTableProps) {
   return (
-    <section className="woday-card overflow-hidden">
-      <div className="px-6 py-4 border-b border-woday-muted-light/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section className="kc-card overflow-hidden">
+      <div className="px-6 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-woday-ink font-display">
-            Recorded Settlements
-          </h2>
-          <p className="text-xs text-woday-muted-dark mt-1">
+          <h2 className="text-[20px] leading-[1.2] font-medium text-ink">Recorded Settlements</h2>
+          <p className="text-[12px] text-faint mt-1">
             History of pending and paid settlement records
           </p>
         </div>
@@ -59,14 +57,14 @@ export function RecordedSettlementsTable({
           <SkeletonCardList count={3} label="Loading recorded settlements" />
         </div>
       ) : settlements.length === 0 ? (
-        <div className="p-8 text-center text-sm text-woday-muted-dark">
+        <div className="p-8 text-center text-[14px] text-muted">
           No {statusFilter === 'all' ? '' : statusFilter} settlements recorded yet.
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-[14px]">
             <thead>
-              <tr className="border-b border-woday-muted-light/30 bg-woday-light text-left text-xs font-semibold text-woday-muted-dark">
+              <tr className="border-b border-hairline bg-card-raised text-left text-[12px] font-medium text-faint">
                 <th className="py-3 px-6">Transfer</th>
                 <th className="py-3 px-4">Group</th>
                 <th className="py-3 px-4">Date</th>
@@ -75,22 +73,22 @@ export function RecordedSettlementsTable({
                 <th className="py-3 px-6 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-woday-muted-light/30">
+            <tbody className="divide-y divide-hairline">
               {settlements.map((stl) => {
                 const grp = groupMap.get(stl.groupId);
                 const fromName = grp?.members[stl.fromUserId]?.name || 'Member';
                 const toName = grp?.members[stl.toUserId]?.name || 'Member';
 
                 return (
-                  <tr key={stl.id} className="hover:bg-woday-light/60 transition-colors">
-                    <td className="py-4 px-6 font-semibold text-woday-ink whitespace-nowrap">
+                  <tr key={stl.id} className="hover:bg-card-raised/60 transition-colors">
+                    <td className="py-4 px-6 font-medium text-ink whitespace-nowrap">
                       {fromName} to {toName}
                     </td>
-                    <td className="py-4 px-4 text-woday-muted-dark whitespace-nowrap">
+                    <td className="py-4 px-4 text-muted whitespace-nowrap">
                       {grp ? (
                         <Link
                           to={`/groups/${grp.id}`}
-                          className="text-woday-ink hover:underline rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-dark"
+                          className="text-lime hover:underline rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
                         >
                           {grp.name}
                         </Link>
@@ -98,13 +96,13 @@ export function RecordedSettlementsTable({
                         'Group'
                       )}
                     </td>
-                    <td className="py-4 px-4 text-woday-muted-dark tabular-nums whitespace-nowrap">
+                    <td className="py-4 px-4 text-faint tabular-nums whitespace-nowrap">
                       {stl.settledDate}
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-2 text-xs font-semibold ${
-                          stl.status === 'paid' ? 'text-woday-ink' : 'text-woday-muted-dark'
+                        className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${
+                          stl.status === 'paid' ? 'text-lime' : 'text-muted'
                         }`}
                       >
                         {stl.status === 'paid' ? (
@@ -115,7 +113,7 @@ export function RecordedSettlementsTable({
                         <span>{stl.status === 'paid' ? 'Paid' : 'Pending'}</span>
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-right tabular-nums font-semibold text-woday-ink whitespace-nowrap">
+                    <td className="py-4 px-4 text-right tabular-nums font-semibold text-ink whitespace-nowrap">
                       {formatMinorCurrency(stl.amountMinor, stl.currency)}
                     </td>
                     <td className="py-4 px-6 text-right whitespace-nowrap">
@@ -134,10 +132,10 @@ export function RecordedSettlementsTable({
                             Mark Paid
                           </Button>
                         ) : (
-                          <span className="text-xs text-woday-muted-dark">Awaiting confirmation</span>
+                          <span className="text-[12px] text-faint">Awaiting confirmation</span>
                         )
                       ) : (
-                        <span className="text-xs text-woday-muted-dark">Confirmed</span>
+                        <span className="text-[12px] text-faint">Confirmed</span>
                       )}
                     </td>
                   </tr>

@@ -242,7 +242,7 @@ export function AddExpensePage() {
             size="sm"
             onClick={() => setScannerOpen(true)}
           >
-            <ScanLine className="w-4 h-4" aria-hidden="true" />
+            <ScanLine className="w-4 h-4 text-lime" aria-hidden="true" />
             <span>Scan Receipt</span>
           </Button>
           <Link
@@ -256,16 +256,16 @@ export function AddExpensePage() {
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 woday-card p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-6 border-b border-woday-muted-light/30">
+        <div className="lg:col-span-8 kc-card p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-6 border-b border-hairline">
             <div>
-              <h2 className="text-lg font-semibold text-woday-ink font-display">Bill Details</h2>
-              <p className="text-xs text-woday-muted-dark mt-1">
+              <h2 className="text-[20px] leading-[1.2] font-medium text-ink">Bill Details</h2>
+              <p className="text-[13px] text-muted mt-1">
                 Enter bill information manually or scan a receipt photo to pre-fill fields.
               </p>
             </div>
             {receiptMeta?.scannedWithAi && (
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-woday-ink">
+              <span className="inline-flex items-center gap-2 text-[12px] font-medium text-lime">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Filled from receipt ({receiptMeta.merchantName})</span>
               </span>
@@ -275,9 +275,9 @@ export function AddExpensePage() {
           {receiptCurrencyMismatch && receiptMeta && (
             <div
               role="status"
-              className="mb-6 p-4 rounded-[20px] bg-woday-light border border-woday-ink flex items-start gap-3 text-sm text-woday-ink"
+              className="mb-6 p-4 rounded-[14px] bg-lime-tint border border-hairline-hot flex items-start gap-3 text-[13px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-lime" aria-hidden="true" />
               <span>
                 The scanned receipt is in <strong>{receiptMeta.currency}</strong>, while this group
                 tracks expenses in <strong>{selectedGroup.currency}</strong>. Convert the amount to{' '}
@@ -289,9 +289,9 @@ export function AddExpensePage() {
           {error && (
             <div
               role="alert"
-              className="mb-6 p-4 rounded-[20px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-sm font-semibold text-woday-ink"
+              className="mb-6 p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -336,7 +336,7 @@ export function AddExpensePage() {
               }
             />
 
-            <div className="pt-5 border-t border-woday-muted-light/30 flex items-center justify-end gap-3">
+            <div className="pt-5 border-t border-hairline flex items-center justify-end gap-3">
               <Link
                 to={`/groups/${selectedGroup.id}`}
                 className={getButtonClasses('secondary', 'md')}

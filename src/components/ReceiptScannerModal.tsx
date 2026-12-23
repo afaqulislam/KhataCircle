@@ -119,9 +119,7 @@ export function ReceiptScannerModal({
       setBase64Data(prepared.base64);
     } catch (err) {
       setSelectedFileName('');
-      setError(
-        err instanceof Error ? err.message : 'Failed to prepare image for scanning.'
-      );
+      setError(err instanceof Error ? err.message : 'Failed to prepare image for scanning.');
     } finally {
       setPreparing(false);
       // Reset input so re-selecting the same file triggers onChange
@@ -232,7 +230,7 @@ export function ReceiptScannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-woday-dark/60 flex items-center justify-center p-4 overflow-y-auto transition-opacity duration-[400ms] ease-out"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-scanner-title"
@@ -243,19 +241,21 @@ export function ReceiptScannerModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="woday-card max-w-2xl w-full my-8 overflow-hidden focus:outline-none"
+        className="kc-card max-w-2xl w-full my-8 overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.85)] focus:outline-none"
       >
-        <div className="px-6 py-4 bg-woday-dark text-woday-on-dark flex items-center justify-between gap-4">
+        <div className="px-6 py-4 bg-card-raised border-b border-hairline flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <ScanLine className="w-5 h-5 text-woday-on-dark shrink-0" aria-hidden="true" />
+            <div className="w-9 h-9 rounded-[12px] bg-lime-tint border border-hairline-hot flex items-center justify-center shrink-0">
+              <ScanLine className="w-4 h-4 text-lime" aria-hidden="true" />
+            </div>
             <div>
               <h2
                 id="receipt-scanner-title"
-                className="text-[26px] leading-[1.2] font-normal text-woday-on-dark font-display"
+                className="text-[20px] leading-[1.2] font-medium text-ink"
               >
                 Scan Receipt
               </h2>
-              <p className="text-[12px] leading-[1.5] text-woday-muted-light">
+              <p className="text-[12px] leading-[1.5] text-muted">
                 Upload a bill photo, check the extracted values, and fill your expense form
               </p>
             </div>
@@ -264,7 +264,7 @@ export function ReceiptScannerModal({
             type="button"
             onClick={handleClose}
             disabled={analyzing || preparing}
-            className="min-w-[44px] min-h-[44px] -mr-2 inline-flex items-center justify-center text-woday-muted-light hover:text-woday-on-dark rounded-[10px] transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-woday-on-dark cursor-pointer disabled:opacity-50"
+            className="min-w-[40px] min-h-[40px] -mr-2 inline-flex items-center justify-center text-faint hover:text-ink rounded-[10px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime cursor-pointer disabled:opacity-50"
             aria-label="Close scanner"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -274,7 +274,7 @@ export function ReceiptScannerModal({
         <div className="p-6 sm:p-8 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <div className="space-y-3">
-              <label className="block border border-dashed border-woday-muted-light rounded-[20px] p-4 text-center cursor-pointer hover:border-woday-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-woday-dark transition-colors duration-200 ease-in-out bg-woday-light">
+              <label className="block border border-dashed border-hairline-strong rounded-[20px] p-4 text-center cursor-pointer hover:border-hairline-hot focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-lime transition-colors bg-surface-alt">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
@@ -284,9 +284,9 @@ export function ReceiptScannerModal({
                   className="sr-only"
                 />
                 {preparing ? (
-                  <div className="py-10 flex flex-col items-center gap-2 text-woday-muted-dark">
-                    <FileImage className="w-5 h-5 text-woday-ink" aria-hidden="true" />
-                    <span className="text-[14px] leading-[1.5] font-semibold text-woday-ink mt-1">
+                  <div className="py-10 flex flex-col items-center gap-2 text-muted">
+                    <FileImage className="w-5 h-5 text-lime" aria-hidden="true" />
+                    <span className="text-[14px] leading-[1.5] font-medium text-ink mt-1">
                       Optimizing photo...
                     </span>
                   </div>
@@ -295,25 +295,25 @@ export function ReceiptScannerModal({
                     src={previewUrl}
                     alt="Uploaded receipt preview"
                     onError={() => setPreviewFailed(true)}
-                    className="max-h-64 mx-auto rounded-[10px] object-contain"
+                    className="max-h-64 mx-auto rounded-[12px] object-contain"
                   />
                 ) : base64Data && previewFailed ? (
-                  <div className="py-10 px-3 flex flex-col items-center gap-2 text-woday-muted-dark">
-                    <FileImage className="w-5 h-5 text-woday-ink" aria-hidden="true" />
-                    <span className="text-[14px] leading-[1.5] font-semibold text-woday-ink mt-1 break-all">
+                  <div className="py-10 px-3 flex flex-col items-center gap-2 text-muted">
+                    <FileImage className="w-5 h-5 text-lime" aria-hidden="true" />
+                    <span className="text-[14px] leading-[1.5] font-medium text-ink mt-1 break-all">
                       {selectedFileName || 'Receipt photo selected'}
                     </span>
-                    <span className="text-[12px] leading-[1.5] text-woday-muted-dark">
+                    <span className="text-[12px] leading-[1.5] text-faint">
                       Preview unavailable for this format in your browser, but it is ready to scan.
                     </span>
                   </div>
                 ) : (
-                  <div className="py-10 flex flex-col items-center gap-2 text-woday-muted-dark">
-                    <Upload className="w-5 h-5 text-woday-ink" aria-hidden="true" />
-                    <span className="text-[14px] leading-[1.5] font-semibold text-woday-ink mt-1">
+                  <div className="py-10 flex flex-col items-center gap-2 text-muted">
+                    <Upload className="w-5 h-5 text-lime" aria-hidden="true" />
+                    <span className="text-[14px] leading-[1.5] font-medium text-ink mt-1">
                       Choose a Receipt Photo
                     </span>
-                    <span className="text-[12px] leading-[1.5] text-woday-muted-dark">
+                    <span className="text-[12px] leading-[1.5] text-faint">
                       JPG, PNG, WebP, or HEIC up to 10 MB (auto-compressed)
                     </span>
                   </div>
@@ -337,11 +337,9 @@ export function ReceiptScannerModal({
 
             <div>
               {!result ? (
-                <div className="rounded-[20px] p-6 bg-woday-light text-[14px] leading-[1.5] text-woday-muted-dark space-y-3">
-                  <p className="font-semibold text-woday-ink text-[12px] leading-[1.5]">
-                    How Verification Works
-                  </p>
-                  <div className="space-y-2 text-[12px] leading-[1.5]">
+                <div className="rounded-[20px] p-6 bg-surface-alt border border-hairline text-[13px] leading-[1.55] text-muted space-y-3">
+                  <p className="font-medium text-lime text-[12px]">How Verification Works</p>
+                  <div className="space-y-2 text-[12px]">
                     <p>1. Choose a clear photo of your receipt or bill.</p>
                     <p>2. Check the merchant name, date, total, and items.</p>
                     <p>3. Edit any field before adding it to the expense.</p>
@@ -370,9 +368,9 @@ export function ReceiptScannerModal({
           {error && (
             <div
               role="alert"
-              className="p-4 rounded-[10px] bg-woday-light border-2 border-woday-dark flex items-start gap-3 text-[14px] leading-[1.5] text-woday-ink"
+              className="p-4 rounded-[14px] bg-card-raised border border-white/40 flex items-start gap-3 text-[14px] leading-[1.5] text-ink"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-ink" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
