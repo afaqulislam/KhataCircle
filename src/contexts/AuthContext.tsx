@@ -60,6 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(Boolean(auth));
   const [authError, setAuthError] = useState<string | null>(null);
+  const authActionInProgressRef = useRef(false);
   const needsProfileSyncRef = useRef<{
     user: User;
     params?: { name?: string; email?: string; defaultCurrency?: CurrencyCode };
@@ -74,6 +75,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (authActionInProgressRef.current) {
+        return;
+      }
+
       setFirebaseUser(user);
       if (!user) {
         needsProfileSyncRef.current = null;
@@ -161,14 +166,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(FIREBASE_UNCONFIGURED_MSG);
       throw new Error(FIREBASE_UNCONFIGURED_MSG);
     }
+    authActionInProgressRef.current = true;
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const ensured = await ensureProfileSafely(result.user);
+      setFirebaseUser(result.user);
       setProfile(ensured);
     } catch (err) {
       const formatted = formatFirebaseAuthError(err);
       setAuthError(formatted);
       throw new Error(formatted);
+    } finally {
+      authActionInProgressRef.current = false;
+      if (auth.currentUser) {
+        setFirebaseUser(auth.currentUser);
+      }
+      setLoading(false);
     }
   };
 
@@ -178,16 +191,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(FIREBASE_UNCONFIGURED_MSG);
       throw new Error(FIREBASE_UNCONFIGURED_MSG);
     }
+    authActionInProgressRef.current = true;
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
       const ensured = await ensureProfileSafely(cred.user, {
         email: cred.user.email || email.trim().toLowerCase(),
       });
+      setFirebaseUser(cred.user);
       setProfile(ensured);
     } catch (err) {
       const formatted = formatFirebaseAuthError(err);
       setAuthError(formatted);
       throw new Error(formatted);
+    } finally {
+      authActionInProgressRef.current = false;
+      if (auth.currentUser) {
+        setFirebaseUser(auth.currentUser);
+      }
+      setLoading(false);
     }
   };
 
@@ -202,6 +223,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(FIREBASE_UNCONFIGURED_MSG);
       throw new Error(FIREBASE_UNCONFIGURED_MSG);
     }
+    authActionInProgressRef.current = true;
     try {
       const cred = await createUserWithEmailAndPassword(
         auth,
@@ -216,11 +238,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: params.email.trim().toLowerCase(),
         defaultCurrency: params.defaultCurrency,
       });
+      setFirebaseUser(cred.user);
       setProfile(ensured);
     } catch (err) {
       const formatted = formatFirebaseAuthError(err);
       setAuthError(formatted);
       throw new Error(formatted);
+    } finally {
+      authActionInProgressRef.current = false;
+      if (auth.currentUser) {
+        setFirebaseUser(auth.currentUser);
+      }
+      setLoading(false);
     }
   };
 
